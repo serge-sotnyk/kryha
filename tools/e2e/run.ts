@@ -647,6 +647,16 @@ async function main(words: string[]): Promise<void> {
       if (settings) await context.addInitScript((s) => (localStorage['kryha.settings'] ??= JSON.stringify(s)), settings);
       // tsx names functions with a helper that the page does not have.
       await context.addInitScript('globalThis.__name = (f) => f');
+      // Before the start nothing without a place may be seen.
+      await context.addInitScript(() => {
+        const look = (): void => {
+          const { kryha } = window;
+          if (kryha?.layout) return;
+          if (kryha && document.querySelector('.hud')!.getClientRects().length > 0) console.error('the page is seen before it is laid out');
+          requestAnimationFrame(look);
+        };
+        look();
+      });
       context.setDefaultTimeout(10000);
       const page = await context.newPage();
       const game = new Game(page, name);

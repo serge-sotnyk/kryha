@@ -90,6 +90,8 @@ export class App implements Host {
         else this.match?.skip();
       },
     }, television);
+    // Nothing has its place yet: until the start only the colour of the page is seen. A TV takes a second or two.
+    root.hidden = true;
     root.append(this.canvas, this.score.root, this.hud.root, this.panel, this.counter, this.probe);
     root.classList.toggle('tv', television);
     this.listen();
@@ -97,6 +99,7 @@ export class App implements Host {
   }
 
   start(): void {
+    this.root.hidden = false;
     this.apply();
     this.scene.setPond(evenPond());
     this.resize();
