@@ -1,10 +1,14 @@
 # Kryha
 
+**English** · [Українська](README.uk.md)
+
 A curling duel on a frozen village pond. Draw the stone back like a slingshot, choose where it turns, let go, and brush
 the ice in front of it. Four stones each in an end; the stone nearest to the centre takes the points. A match takes
 about ten minutes, a short one about five.
 
 **Play: <https://serge-sotnyk.github.io/kryha/>**
+
+![A yellow stone slides towards the house, the brush sweeps the ice in front of it](docs/screenshots/en/brush.jpg)
 
 - Eight neighbours to play against, each with a way of playing, or two people on one device.
 - Every match has its own pond: snow, black ice, a slope, a log or a clump of reeds. The pond of the day is the same for
@@ -16,6 +20,11 @@ about ten minutes, a short one about five.
   the browser.
 - A link such as `?seed=123&rival=4` opens the same pond and rival for anyone; `&ends=2` makes the match short.
 
+<p>
+  <img src="docs/screenshots/en/aim.jpg" width="74%" alt="Before a throw: the broom shows where to aim, the scale on the left shows the strength; snow and a log lie on the ice">
+  <img src="docs/screenshots/en/rivals.png" width="23.2%" alt="Choosing a rival on a phone: eight neighbours and the score with each">
+</p>
+
 ## Controls
 
 | | Throw | Brush |
@@ -25,9 +34,9 @@ about ten minutes, a short one about five.
 | Keyboard | `←` `→` broom, `↑` `↓` strength, with `Shift` finer; `Q` `W` `E` spin; `Enter` throws | hold `↑` or the space bar; `←` `→` to steer |
 | TV remote | `←` `→` spin, OK, then the arrows for the broom and the strength, OK throws | hold `↑` or OK; `←` `→` to steer |
 
-`Esc` or Back opens the menu, `M` turns off the music, then the sounds, then turns everything on again. The language, the music and
-the sounds also have buttons in the main menu, and the music has one over the ice. Hold a button while a rival's stone
-slides to see it twice as fast.
+`Esc` or Back opens the menu. `M` turns off the music, then the sounds, then turns everything on again. The language, the
+music and the sounds have buttons in the main menu, and the music has one over the ice too. Hold any button while a
+rival's stone slides to see it twice as fast.
 
 ## Development
 
@@ -50,6 +59,7 @@ npm run dev
 | `npx tsx tools/weights.ts` | measures what a position is worth to the bots |
 | `npm run music` | a page to listen to all the melodies and to mark which of them fit; the marks go to `.music/` |
 | `npm run icons` | draws the icons and the TV banner again (needs Google Chrome); the results are committed |
+| `npm run screenshots` | takes the pictures on this page again from the built game (needs Google Chrome); the results are committed |
 
 `?tv=1` turns on the TV layout (large text, margins, the remote's hints) in any browser. `?fps=1`, or "Frames per second"
 in the settings, shows the frame rate, the slowest frame and the size of the picture.
@@ -64,7 +74,7 @@ in the settings, shows the frame rate, the slowest frame and the size of the pic
 | `src/ui/` | menus, controls, the layout for every screen, all the texts |
 | `src/audio/` | sounds and music, all computed |
 | `src/platform/` | installed app, updates, full screen |
-| `tools/` | tournament, browser checks, icons, service worker, the stand for the melodies |
+| `tools/` | tournament, browser checks, icons, pictures, service worker, the stand for the melodies |
 | `android/` | the Android app |
 
 Rules for agents that work here: [AGENTS.md](AGENTS.md). Why things are the way they are:

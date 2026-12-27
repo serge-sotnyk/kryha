@@ -5,13 +5,14 @@ Codex and others); `CLAUDE.md` only points at this file, so change the rules her
 
 - What to build and why: `TASK.md` (in Ukrainian; the owner's assignment). It and `prototype.html`, the test bench of the
   throw, are only on the owner's computer, not in git.
-- How to run it: `README.md`.
+- How to run it: `README.md`, and the same in Ukrainian in `README.uk.md`.
 - Why things are the way they are: `docs/decisions.md`. Read it before changing anything it mentions, and add a short
   entry for every decision that is not obvious from the code.
 
 ## Rules of the house
 
-- Code, comments, commits and `README.md` in English. The game's text is in Ukrainian and English, all of it in
+- Code, comments, commits and `README.md` in English; `README.uk.md` says the same in Ukrainian, so change both together
+  (`npm run screenshots` after a build renews their pictures). The game's text is in Ukrainian and English, all of it in
   `src/ui/i18n.ts`. Talk to the owner in Ukrainian.
 - `src/core/` never touches the browser: physics, rules, ponds, bots, the record of a match. The rules of the game live
   only there.
