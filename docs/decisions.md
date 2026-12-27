@@ -124,11 +124,15 @@ should win 60–78%.
 - Rivals say a line now and then, not at every throw and never the same twice running, about what the throw was meant for.
 - Music: `src/audio/tunes.ts` has nine melodies of our own, some written down and some made up on the spot, for four
   computed instruments (`voices.ts`). The first one, "evening", is authentic but sad when it goes on for long. The game
-  plays by turns only those in `CHOSEN`, the ones the owner has heard and approved; an agent cannot hear them. `npm run
-  music` opens the stand where they are listened to and marked, with the tempo; the marks are in `.music/marks.json`.
+  plays by turns those in `CHOSEN`, the ones the owner has heard and approved (all nine so far, at the tempo as written),
+  ordered so that neighbours differ, with 5–10 seconds of quiet in between. An agent cannot hear them: `npm run music`
+  opens the stand where the owner listens and marks; the marks are in `.music/marks.json`.
 - The music fades out in a tenth of a second when a stone starts and comes back a second or more after it stops, from the
   phrase where it was cut: between two throws there is time for one or two phrases, so a melody is a row of short ones.
-- `level` in a melody makes them equally loud: measured in a rendering with the bass taken down below 400 Hz.
+- On the owner's TV a string takes 35 ms to compute, a bell 20 and a note of the pipe 70–130, once in a session. So the
+  sounds of a melody are made one by one, 0.3 s apart, in the pause before it and never while a stone slides.
+- `level` in a melody makes them equally loud: measured in a rendering with the bass taken down below 400 Hz. "Thaw" is 3 dB
+  lower on purpose: the owner found that its pipe may get in the way of the game.
 
 ## Checks in the browser
 

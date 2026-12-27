@@ -68,17 +68,28 @@ export function pipe(midi: number, rate: number, seconds = 2.4): Sound {
   let phase = 0;
   let [low, band] = [0, 0];
   const w = 2 * Math.sin((Math.PI * Math.min(f * 2, rate / 7)) / rate);
+  const step = (2 * Math.PI * f) / rate;
+  // What fades is multiplied from sample to sample, and the overtones come from one sine and cosine: a TV is slow at both.
+  const fall = (time: number): number => Math.exp(-1 / (rate * time));
+  const [bendFall, riseFall, breathFall] = [fall(0.025), fall(0.028), fall(0.05)];
+  let [bend, rise, puff] = [1, 1, 1];
+  const [turnC, turnS] = [Math.cos((2 * Math.PI * 5.1) / rate), Math.sin((2 * Math.PI * 5.1) / rate)];
+  let [tremble, across] = [0, 1];
   for (let i = 0; i < n; i++) {
-    const t = i / rate;
-    const held = Math.min(1, Math.max(0, (t - 0.22) / 0.35));
-    const tremble = Math.sin(2 * Math.PI * 5.1 * t);
+    const held = Math.min(1, Math.max(0, (i / rate - 0.22) / 0.35));
     // It comes to its pitch from a little below.
-    phase += (2 * Math.PI * f * (1 + 0.0035 * held * tremble - 0.012 * Math.exp(-t / 0.025))) / rate;
-    const rise = 1 - Math.exp(-t / 0.028);
+    phase += step * (1 + 0.0035 * held * tremble - 0.012 * bend);
     low += w * band;
     band += w * (rng() * 2 - 1 - low - 0.5 * band);
-    const breath = band * (0.02 + 0.09 * Math.exp(-t / 0.05));
-    out[i] = rise * (1 + 0.07 * held * tremble) * (Math.sin(phase) + 0.2 * Math.sin(2 * phase) + 0.1 * Math.sin(3 * phase) + 0.02 * Math.sin(4 * phase)) + breath;
+    const [s, c] = [Math.sin(phase), Math.cos(phase)];
+    const [second, third, fourth] = [2 * s * c, s * (3 - 4 * s * s), 4 * s * c * (1 - 2 * s * s)];
+    out[i] = (1 - rise) * (1 + 0.07 * held * tremble) * (s + 0.2 * second + 0.1 * third + 0.02 * fourth) + band * (0.02 + 0.09 * puff);
+    bend *= bendFall;
+    rise *= riseFall;
+    puff *= breathFall;
+    const t = tremble * turnC + across * turnS;
+    across = across * turnC - tremble * turnS;
+    tremble = t;
   }
   return even(out, rate, 0.1);
 }
@@ -90,10 +101,17 @@ export function bell(midi: number, rate: number, seconds = 2.6): Sound {
   const out = new Float32Array(n);
   for (const [k, gain, half] of [[1, 1, 0.5], [2.756, 0.22, 0.16], [5.404, 0.08, 0.05], [2.003, 0.1, 0.3]] as const) {
     if (f * k > rate * 0.45) continue;
+    // A point that goes round and nears the middle: its height is a sine that fades.
     const step = (2 * Math.PI * f * k) / rate;
     const fall = 0.5 ** (1 / (rate * half));
-    let v = gain;
-    for (let i = 0; i < n; i++, v *= fall) out[i] = out[i]! + v * Math.sin(step * i);
+    const [c, s] = [Math.cos(step) * fall, Math.sin(step) * fall];
+    let [x, y]: [number, number] = [gain, 0];
+    for (let i = 0; i < n; i++) {
+      out[i] = out[i]! + y;
+      const next = x * c - y * s;
+      y = x * s + y * c;
+      x = next;
+    }
   }
   return even(out, rate);
 }

@@ -12,6 +12,8 @@ const NEEDS: Record<TuneId, readonly Voice[]> = {
 };
 /** Enough for the soft voices, and half of the work for a TV. */
 const RATE = 24000;
+/** Milliseconds between two sounds that are computed: all of them are ready within the pause before a new melody. */
+const APART = 300;
 
 export class Music {
   private readonly out: GainNode;
@@ -70,12 +72,12 @@ export class Music {
     this.now = null;
   }
 
-  /** The sounds of a melody are computed one at a time, between frames: a slow TV must not stumble. True when all are there. */
+  /** The sounds of a melody are computed one at a time, far apart: a slow TV must not stumble. True when all are there. */
   private ready(): boolean {
     for (const voice of NEEDS[this.tune]) {
       for (const midi of VOICES[voice].at) {
         if (this.buffers.has(voice + midi)) continue;
-        if (performance.now() - this.worked > 60) {
+        if (performance.now() - this.worked > APART) {
           const rate = voice === 'string' || voice === 'hammer' ? this.ctx.sampleRate : Math.min(RATE, this.ctx.sampleRate);
           const data = VOICES[voice].make(midi, rate);
           const b = this.ctx.createBuffer(1, data.length, rate);

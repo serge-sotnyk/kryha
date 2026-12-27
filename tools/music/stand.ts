@@ -6,7 +6,7 @@ import { CHOSEN, TUNE_IDS, type TuneId } from '../../src/audio/tunes.ts';
 import '../../src/ui/fonts.css';
 
 const ABOUT: Record<TuneId, [name: string, text: string]> = {
-  evening: ['Вечір', 'Та, що зараз у грі: бандура, повільно й сумно.'],
+  evening: ['Вечір', 'Перша мелодія гри: бандура, повільно й сумно.'],
   morning: ['Ранок', 'Та сама манера, але світла й у півтора раза жвавіша.'],
   thaw: ['Відлига', 'Сопілка над струнами, легка й неспішна.'],
   sleigh: ['Санчата', 'Цимбали, швидка й весела.'],
@@ -14,7 +14,7 @@ const ABOUT: Record<TuneId, [name: string, text: string]> = {
   icicles: ['Бурульки', 'Скляні дзвіночки, прозора, майже без мелодії.'],
   waltz: ['Вальс', 'Дзвіночки й м’які струни, кружляє на три.'],
   road: ['Дорога', 'Самі струни, рівний крок, задумлива.'],
-  lullaby: ['Колискова', 'Сопілка, найповільніша й найтихіша.'],
+  lullaby: ['Колискова', 'Сопілка, найповільніша.'],
 };
 const MARKS = { yes: 'Так', maybe: 'Може', no: 'Ні' } as const;
 interface Mark { mark?: keyof typeof MARKS; speed?: number; note?: string }

@@ -27,7 +27,7 @@ export interface Tune {
   rest: readonly [number, number];
   /** The far shore answers after so many seconds, in time with the melody. */
   echo: number;
-  /** So that all of them are equally loud. */
+  /** So that all of them are equally loud; only "thaw" is quieter. */
   level: number;
 }
 
@@ -268,7 +268,7 @@ const written = (song: Song, level: number): Tune => ({ phrases: song.form.lengt
 export const TUNES: Record<TuneId, Tune> = {
   evening: { phrases: 4, phrase: (_, rng) => sung(rng, DORIAN, 0.62), rest: [2.5, 7.5], echo: 0.41, level: 1 },
   morning: { phrases: 6, phrase: (_, rng) => sung(rng, MIXOLYDIAN, 0.4), rest: [0.2, 1.4], echo: 0.4, level: 1 },
-  thaw: written(THAW, 0.7),
+  thaw: written(THAW, 0.5),
   sleigh: written(SLEIGH, 0.92),
   dance: written(DANCE, 0.82),
   icicles: { phrases: 5, phrase: (_, rng) => icicles(rng), rest: [0.6, 2.4], echo: 0.405, level: 0.74 },
@@ -276,5 +276,5 @@ export const TUNES: Record<TuneId, Tune> = {
   road: written(ROAD, 0.93),
   lullaby: written(LULLABY, 0.68),
 };
-/** Those that the owner has heard and chosen; the game plays them by turns (`npm run music` plays all). */
-export const CHOSEN: readonly TuneId[] = ['evening'];
+/** Those that the owner has heard and chosen, in the order of the game: neighbours differ in mood and instrument. */
+export const CHOSEN: readonly TuneId[] = ['evening', 'sleigh', 'thaw', 'road', 'dance', 'icicles', 'morning', 'lullaby', 'waltz'];
