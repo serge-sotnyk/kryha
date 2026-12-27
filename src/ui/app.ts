@@ -46,7 +46,7 @@ export class App implements Host {
   private readonly panel = h('div.panel', { hidden: true });
   private readonly counter = h('div.fps', { hidden: true });
   private readonly probe = h('div.insets');
-  private readonly scene = new Scene(this.canvas);
+  readonly scene = new Scene(this.canvas);
   private readonly sound = new Sound();
   private readonly quality = new Quality(television);
   private readonly bots = new BotClient();
@@ -68,6 +68,8 @@ export class App implements Host {
   private cover: Extra['cover'] = QUIET.cover;
   /** The rival's line of the moment, and after which throw it was said. */
   private line = { at: -9, text: '' };
+  /** The key pressed, not held, since this menu is on the screen. */
+  private fresh = '';
   /** A step in the browser's history stands for "inside", so that Back of a phone goes up in the menus. */
   private inside = false;
 
@@ -103,7 +105,7 @@ export class App implements Host {
       const level = shared.rival ?? this.settings.rival;
       const s = this.saved;
       const foe = s?.sides[1];
-      if (s && s.seed === shared.seed && foe?.kind === 'bot' && foe.level === level) this.resume();
+      if (s && s.seed === shared.seed && s.ends === (shared.ends ?? s.ends) && foe?.kind === 'bot' && foe.level === level) this.resume();
       else this.begin({ version: 1, seed: shared.seed, ends: shared.ends ?? this.settings.ends, sides: [{ kind: 'human' }, { kind: 'bot', level }], throws: [] });
     } else this.open(this.settings.met ? 'home' : 'first');
     requestAnimationFrame((t) => {
@@ -140,6 +142,8 @@ export class App implements Host {
       if (!this.inside) return;
       this.inside = false;
       this.back();
+      // The step back may have been used up inside: the next one must stay in the game too.
+      this.remember();
     });
     this.panel.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button')) this.sound.ui('press');
@@ -156,6 +160,9 @@ export class App implements Host {
       return true;
     }
     if (!this.free) {
+      // A key held since the throw (the brush) or since another menu presses nothing here.
+      if (!e.repeat) this.fresh = k;
+      else if (this.fresh !== k || k === 'Enter' || k === 'Space') return true;
       const used = navigate(this.panel, k);
       if (used === 'moved') this.sound.ui('move');
       return used !== null;
@@ -194,6 +201,7 @@ export class App implements Host {
   private show(focus = true): void {
     const { name, page } = this.path[this.path.length - 1]!;
     this.controls.cancel();
+    this.fresh = '';
     this.panel.hidden = false;
     this.panel.replaceChildren(build(name, this, page));
     this.root.dataset.screen = name;
@@ -209,6 +217,12 @@ export class App implements Host {
   /** Builds the menu on the screen anew if it is this one: something in it has changed. */
   private reopen(name: ScreenName): void {
     if (!this.free && this.path[this.path.length - 1]?.name === name) this.show();
+  }
+
+  /** Out of a menu of several pages at once. */
+  up(): void {
+    this.path[this.path.length - 1]!.page = 0;
+    this.back();
   }
 
   back(): void {
@@ -255,6 +269,7 @@ export class App implements Host {
     saveSettings(this.settings);
     this.apply();
     if (patch.language !== undefined && patch.language !== before.language) {
+      this.line = { at: -9, text: '' };
       this.resize();
       // The menu speaks the new language, with the focus where it was.
       const at = [...this.panel.querySelectorAll('[data-nav]')].indexOf(document.activeElement as HTMLElement);
@@ -339,6 +354,7 @@ export class App implements Host {
     this.match?.leave();
     this.line = { at: -9, text: '' };
     if (!this.settings.met) this.change({ met: true });
+    if (parseAddress(location.search)?.seed !== record.seed) this.forget();
     this.match = new Match(structured(record), {
       tell: (e) => this.hear(e),
       save: (r) => {
@@ -392,12 +408,16 @@ export class App implements Host {
     this.match = this.practice = null;
     this.saved = loadMatch() ?? (this.saved && this.saved.throws.length > 0 ? this.saved : null);
     this.scene.guest = null;
-    if (location.search.includes('seed=')) {
-      const q = new URLSearchParams(location.search);
-      for (const k of ['seed', 'rival', 'ends']) q.delete(k);
-      history.replaceState(history.state, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`);
-    }
+    this.forget();
     this.open('home');
+  }
+
+  /** The address stops pointing at a certain match. */
+  private forget(): void {
+    if (!location.search.includes('seed=')) return;
+    const q = new URLSearchParams(location.search);
+    for (const k of ['seed', 'rival', 'ends']) q.delete(k);
+    history.replaceState(history.state, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`);
   }
 
   private launch(): void {
@@ -405,6 +425,7 @@ export class App implements Host {
     if (this.match) this.match.launch();
     else {
       const { lane } = this.practice!;
+      if (lane.phase !== 'aim') return;
       lane.launch({ aim: round(lane.aim, 4), d: round(lengthOf(lane.pull), 3), rot: lane.rot, seed: Math.floor(Math.random() * 1e9) });
       this.refresh();
     }
@@ -427,7 +448,8 @@ export class App implements Host {
   private finished(m: Match): void {
     this.saved = null;
     saveMatch(null);
-    this.notebook = note(this.notebook, m.record, m.state.score, m.state.winner!);
+    // Read anew: another tab may have written into it.
+    this.notebook = note(loadNotebook(), m.record, m.state.score, m.state.winner!);
     saveNotebook(this.notebook);
   }
 

@@ -2,7 +2,7 @@
 // points, the end, and what the end would bring if it finished now.
 
 import type { Team } from '../core/physics.ts';
-import { standing, THROWS, throwsLeft, type State } from '../core/rules.ts';
+import { inHouse, standing, THROWS, throwsLeft, type State } from '../core/rules.ts';
 import { TEAM } from '../view/stones.ts';
 import { h, place } from './dom.ts';
 import type { Strings } from './i18n.ts';
@@ -55,7 +55,7 @@ export class Score {
     else if (s.phase === 'over') line = t.finished;
     else {
       const c = standing(s.stones);
-      line = `${t.end(s.end + 1, ends)}. ${c.team === null ? t.nowEmpty : t.now(names[c.team]!, c.points)}`;
+      line = `${t.end(s.end + 1, ends)}. ${c.team === null ? (s.stones.some(inHouse) ? t.nowEqual : t.nowEmpty) : t.now(names[c.team]!, c.points)}`;
     }
     this.now.textContent = line;
   }

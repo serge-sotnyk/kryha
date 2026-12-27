@@ -364,6 +364,11 @@ const scenarios: Scenario[] = [
     }
     g.check(mine >= 9, `only ${mine} own throws in a match`);
     await g.wait(600);
+    // OK is still held from the brush and repeats by itself: it must not press a button of the result.
+    await g.page.evaluate(() => {
+      for (let i = 0; i < 5; i++) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', repeat: true, cancelable: true }));
+    });
+    g.check((await g.screen()) === 'result', 'a held OK leaves the result');
     await g.fits('the result');
     await g.shot('result');
     for (let i = 0; i < 6 && (await g.focused()) !== 'На головну'; i++) await g.keys('ArrowDown');
@@ -457,6 +462,69 @@ const scenarios: Scenario[] = [
     await g.page.click('.item:has-text("Записник")');
     await g.shot('notebook');
     g.check(await g.page.evaluate(() => Object.keys(localStorage).every((k) => k.startsWith('kryha'))), 'something in the storage does not begin with kryha');
+  }],
+
+  ['odd', { viewport: { width: 844, height: 390 }, settings: known }, async (g) => {
+    const { page } = g;
+    const ticks = (): Promise<number> => page.evaluate(() => (window.kryha.practice ?? window.kryha.match)!.lane.slide?.ticks ?? -1);
+    // Enter in the middle of a pull throws once; letting the button go afterwards does nothing.
+    await page.evaluate(() => window.kryha.exercise(0));
+    await g.wait(400);
+    await page.mouse.move(400, 100);
+    await page.mouse.down();
+    await page.mouse.move(430, 250, { steps: 4 });
+    await g.keys('Enter');
+    await g.wait(900);
+    const before = await ticks();
+    await page.mouse.up();
+    await g.wait(100);
+    g.check(before > 0 && (await ticks()) > before, 'letting the button go throws the stone once more');
+    // The screen turns in the middle of a throw: the eye stays with the stone.
+    await g.wait(1200);
+    const y = await page.evaluate(() => window.kryha.scene.cam.y);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await g.wait(60);
+    g.check((await page.evaluate(() => window.kryha.scene.cam.y)) >= y, 'the camera jumps back when the screen turns');
+    // Two fingers that hardly move are not brushing.
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, points: [number, number, number][]): Promise<unknown> => cdp.send('Input.dispatchTouchEvent', { type: type as 'touchStart', touchPoints: points.map(([x, py, id]) => ({ x, y: py, id })) });
+    await page.evaluate(() => window.kryha.exercise(0));
+    await g.wait(400);
+    await page.evaluate(() => {
+      const { lane } = window.kryha.practice!;
+      lane.launch({ aim: -0.6, d: 18, rot: 1, seed: 1 });
+    });
+    await g.wait(1300);
+    await touch('touchStart', [[40, 500, 0], [340, 500, 1]]);
+    let most = 0;
+    for (let i = 0; i < 12; i++) {
+      await touch('touchMove', [[40 + (i % 2), 500, 0], [340 + (i % 2), 500, 1]]);
+      await g.wait(20);
+      most = Math.max(most, await page.evaluate(() => window.kryha.practice!.lane.hand.want));
+    }
+    await touch('touchEnd', []);
+    g.check(most === 0, `two resting fingers brush with ${most}%`);
+    // A phone's Back: takes the pull back, then opens the menu, and only then leaves.
+    await page.evaluate(() => window.kryha.exercise(1));
+    await g.wait(400);
+    await page.mouse.move(200, 300);
+    await page.mouse.down();
+    await page.mouse.move(200, 400, { steps: 3 });
+    await page.evaluate(() => history.back());
+    await g.wait(200);
+    g.check((await g.screen()) === '' && (await g.state()).lane === 'aim', 'Back does not take the pull back');
+    await page.mouse.up();
+    await page.evaluate(() => history.back());
+    await g.wait(200);
+    g.check((await g.screen()) === 'pause', 'the second Back does not open the menu');
+    // "Done" on the last page of the rules leads out of them.
+    await page.evaluate(() => {
+      window.kryha.open('rules');
+      window.kryha.open('rules', 4);
+    });
+    await g.wait(60);
+    await page.click('.foot .main');
+    g.check((await g.screen()) === 'pause', '"Done" does not leave the rules');
   }],
 
   ['offline', { viewport: { width: 1024, height: 768 }, settings: known, serviceWorkers: 'allow', rush: 6 }, async (g) => {

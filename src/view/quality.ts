@@ -20,7 +20,9 @@ export class Quality {
 
   constructor(private readonly tv: boolean) {
     try {
-      this.level = Math.max(0, Math.min(LEVELS.length - 1, Number(localStorage.getItem(KEY)) || 0));
+      // A computer or a phone may only have been busy last time: it tries one step better. A TV will not get faster.
+      const last = (Number(localStorage.getItem(KEY)) || 0) - (tv ? 0 : 1);
+      this.level = Math.max(0, Math.min(LEVELS.length - 1, last));
     } catch {
       // Storage is blocked: start from the best.
     }

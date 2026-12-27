@@ -104,7 +104,7 @@ describe('the client of the worker', () => {
     expect(await c.choose(record)).toEqual(answer);
   });
   it('thinks on the page when there is no worker, or it fails, or it is silent', async () => {
-    const broken = [() => { throw new Error('no workers'); }, worker((w) => w.onerror?.({} as ErrorEvent)), worker(() => undefined)];
+    const broken = [() => { throw new Error('no workers'); }, worker((w) => w.onerror?.({} as ErrorEvent)), worker(() => undefined), worker(() => { throw new Error('cannot be sent'); })];
     for (const create of broken) expect((await new BotClient(create, 20).choose(record)).shot.d).toBeGreaterThan(0);
   });
 });

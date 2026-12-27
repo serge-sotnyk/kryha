@@ -64,6 +64,7 @@ const uk = {
   end: (n: number, of: number) => `Енд ${n} з ${of}`,
   now: (name: string, n: number) => `Зараз: ${name} +${n}`,
   nowEmpty: 'Дім порожній',
+  nowEqual: 'Порівну',
   turnOf: (name: string) => `Кидають ${name}`,
   hints: {
     opening: 'Кинь якнайближче до центру.',
@@ -93,7 +94,7 @@ const uk = {
   lastThrow: (who: Who, name: string) => `Останній кидок енду ${who === 'you' ? 'твій' : `за суперником: ${name}`}`,
   lastThrowTeam: (name: string) => `Останній кидок енду: ${name}`,
   took: (who: Who, name: string, n: number) => `${who === 'you' ? 'Ти береш' : who === 'team' ? `${name} беруть` : `${name} бере`} ${points(n)}`,
-  blank: 'Енд порожній, очок нікому',
+  blank: 'Очок нікому',
   starts: (who: Who, name: string) => `Наступний енд ${who === 'you' ? 'починаєш ти' : who === 'team' ? `починають ${name}` : `починає ${name}`}.`,
   tied: (score: string) => `Нічия, ${score}. Тепер по одному каменю на точність.`,
   tiedAgain: 'Порівну. Ще по одному.',
@@ -215,6 +216,7 @@ const en: Strings = {
   end: (n, of) => `End ${n} of ${of}`,
   now: (name, n) => `Now: ${name} +${n}`,
   nowEmpty: 'House empty',
+  nowEqual: 'Equal',
   turnOf: (name) => `${name} to throw`,
   hints: {
     opening: 'Throw as near to the centre as you can.',
@@ -244,7 +246,7 @@ const en: Strings = {
   lastThrow: (who, name) => (who === 'you' ? 'The last throw of the end is yours' : `${name} has the last throw of the end`),
   lastThrowTeam: (name) => `The last throw of the end: ${name}`,
   took: (who, name, n) => `${who === 'you' ? 'You take' : who === 'team' ? `${name} take` : `${name} takes`} ${n} ${n === 1 ? 'point' : 'points'}`,
-  blank: 'An empty end, no points',
+  blank: 'No points in this end',
   starts: (who, name) => (who === 'you' ? 'You throw first in the next end.' : `${name} ${who === 'team' ? 'throw' : 'throws'} first in the next end.`),
   tied: (score) => `A draw, ${score}. Now one stone each, the nearer one wins.`,
   tiedAgain: 'Equal. One more each.',

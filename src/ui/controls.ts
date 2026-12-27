@@ -41,7 +41,8 @@ export class Controls {
   step: 'spin' | 'aim' = 'spin';
   pulling = false;
   private drag: { x: number; y: number; aim: number; pull: number; aim0: number; pull0: number; id: number } | null = null;
-  private last = { x: 0, y: 0 };
+  /** Where every finger was: the way from one finger to another is not a movement. */
+  private readonly last = new Map<number, { x: number; y: number }>();
   /** Movement since the last frame, and its shape: sums of squares, for the slant of the strokes. */
   private rub = 0;
   private sx = 0;
@@ -59,7 +60,11 @@ export class Controls {
     el.addEventListener('pointerdown', (e) => this.down(e));
     el.addEventListener('pointermove', (e) => this.move(e));
     el.addEventListener('pointerup', (e) => this.up(e));
-    el.addEventListener('pointercancel', () => this.cancel());
+    el.addEventListener('pointercancel', (e) => {
+      this.pressed = false;
+      this.last.delete(e.pointerId);
+      if (this.drag?.id === e.pointerId) this.cancel();
+    });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       if (this.free()) this.spin(((this.lane!.rot + 2) % 3) - 1 as Rot);
@@ -74,6 +79,7 @@ export class Controls {
       const k = keyOf(e);
       this.held.delete(k);
       this.stale.delete(k);
+      this.fine = e.shiftKey;
     });
     window.addEventListener('blur', () => {
       this.held.clear();
@@ -109,7 +115,7 @@ export class Controls {
   // ---- Mouse and finger ----
 
   private down(e: PointerEvent): void {
-    this.last = { x: e.clientX, y: e.clientY };
+    this.last.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (e.button === 2) return;
     if (this.table.watching()) {
       this.pressed = true;
@@ -125,9 +131,10 @@ export class Controls {
   }
 
   private move(e: PointerEvent): void {
-    const mx = e.clientX - this.last.x;
-    const my = e.clientY - this.last.y;
-    this.last = { x: e.clientX, y: e.clientY };
+    const last = this.last.get(e.pointerId) ?? { x: e.clientX, y: e.clientY };
+    const mx = e.clientX - last.x;
+    const my = e.clientY - last.y;
+    this.last.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.table.mayBrush() && this.lane?.phase === 'slide') {
       this.rub += Math.hypot(mx, my);
       this.sx += mx * mx;
@@ -149,13 +156,12 @@ export class Controls {
 
   private up(e: PointerEvent): void {
     this.pressed = false;
+    if (e.pointerType !== 'mouse') this.last.delete(e.pointerId);
     if (!this.drag || this.drag.id !== e.pointerId) return;
     if (this.drag.pull <= TINY) {
       this.cancel();
       return;
     }
-    this.drag = null;
-    this.pulling = false;
     this.go();
   }
 
@@ -176,6 +182,8 @@ export class Controls {
   }
 
   private go(): void {
+    this.drag = null;
+    this.pulling = false;
     this.rub = this.sx = this.sy = this.sxy = 0;
     this.table.launch();
   }
@@ -255,7 +263,7 @@ export class Controls {
     }
     if (lane.phase !== 'slide' || !this.table.mayBrush()) return;
     const keys = ['ArrowUp', 'ArrowLeft', 'ArrowRight', 'Enter', 'Space'].filter((k) => this.held.has(k));
-    if (lane.since < CALM) this.rub = 0;
+    if (lane.since < CALM) this.rub = this.sx = this.sy = this.sxy = 0;
     const E = this.sx + this.sy;
     const m = E > 200 ? (-2 * this.sxy) / E : 0;
     const fade = Math.exp(-dt * 5);

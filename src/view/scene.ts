@@ -89,7 +89,6 @@ export class Scene {
     this.el.height = ph;
     this.q = q;
     this.cam.resize(pw, ph);
-    this.cam.follow(null, 0, true);
     if (this.pond) this.bake(this.pond);
   }
 

@@ -16,6 +16,9 @@ describe('counting', () => {
     expect(standing([])).toMatchObject({ team: null, points: 0 });
     expect(standing([s(0, 0, 18.2), s(0, 0.5, 18), s(1, 1, 18), s(0, 1.2, 18)])).toMatchObject({ team: 0, points: 2 });
     expect(standing([s(0, 0, 18.5), s(1, 0.1, 18)])).toMatchObject({ team: 1, points: 1 });
+    // Equally far: neither is nearer. And a second stone level with the other side's best one does not count.
+    expect(standing([s(0, 0.6791, 17.9687), s(1, -0.6791, 17.9687)])).toMatchObject({ team: null, points: 0 });
+    expect(standing([s(0, 0.1, 18), s(0, 0.3, 18), s(1, 0, 18.3)])).toMatchObject({ team: 0, points: 1 });
   });
   it('counts a stone that touches the outer ring, and no farther one', () => {
     expect(inHouse(s(0, 1.95, 18))).toBe(true);

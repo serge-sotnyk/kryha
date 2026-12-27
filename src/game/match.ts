@@ -175,7 +175,7 @@ export class Match {
     let most = 0;
     this.record.throws.forEach((t, i) => {
       const s = this.states[i]!;
-      if (s.phase === 'extra' && end === null) [best, most] = [i, 99];
+      if (s.phase === 'extra' && end === null && s.turn === this.state.winner) [best, most] = [i, 99];
       if (s.phase !== 'end' || (end !== null && s.end !== end)) return;
       const value = (stones: State['stones']): number => {
         const c = standing(stones);

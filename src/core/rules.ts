@@ -42,14 +42,18 @@ export type News =
   | { type: 'end'; end: number; result: EndResult; stones: Rest[]; counting: Rest[]; last: boolean; tied: boolean }
   | { type: 'extra'; draws: [number, number]; winner: Team | null };
 
-/** Whose stones count now, and which of them. */
+/** Stones closer to each other than this, metres, are equally far: neither is nearer. */
+const EQUAL = 1e-4;
+
+/** Whose stones count now, and which of them: those that are nearer than the best one of the other side. */
 export function standing(stones: readonly Rest[]): EndResult & { counting: Rest[] } {
   const near = stones.filter(inHouse).sort((a, b) => distance(a) - distance(b));
   const best = near[0];
   if (!best) return { team: null, points: 0, counting: [] };
-  let n = 0;
-  while (n < near.length && near[n]!.team === best.team) n++;
-  return { team: best.team, points: n, counting: near.slice(0, n) };
+  const foe = near.find((s) => s.team !== best.team);
+  const limit = foe ? distance(foe) - EQUAL : Infinity;
+  const counting = near.filter((s) => s.team === best.team && distance(s) < limit);
+  return { team: counting.length > 0 ? best.team : null, points: counting.length, counting };
 }
 
 /** Takes away the stones that have not reached the line. (Those that flew off are gone already.) */

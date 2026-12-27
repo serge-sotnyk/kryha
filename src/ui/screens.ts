@@ -36,6 +36,7 @@ export interface Host {
   change(patch: Partial<Settings>): void;
   open(name: ScreenName, page?: number): void;
   back(): void;
+  up(): void;
   resume(): void;
   play(level: number): void;
   daily(): void;
@@ -118,7 +119,7 @@ const SCREENS: Record<ScreenName, (o: Host, page: number) => HTMLElement> = {
     const size = layout?.text ?? 16;
     const w = layout?.kind === 'tall' ? Math.min(innerWidth * 0.34, innerHeight * 0.17) : Math.min(innerHeight * 0.27, size * 13);
     const next = last
-      ? o.playing ? button(t.finish, () => o.back(), 'main') : button(t.toPractice, () => o.open('exercises'), 'main')
+      ? o.playing ? button(t.finish, () => o.up(), 'main') : button(t.toPractice, () => o.open('exercises'), 'main')
       : button(t.next, () => o.open('rules', page + 1), 'main');
     next.dataset.default = '';
     return h('div.sheet.rules', null, figure(page, Math.round(w)),

@@ -10,6 +10,8 @@ Short notes on choices that are not obvious from the code.
   person's throw, a bot's throw, a replay and a saved match all go through the same `Slide`.
 - The bench eased the brush once a frame, so its strength depended a little on the frame rate. Here it is eased once a
   tick with the same time constants.
+- When the strength is used up, the brush eases out in about a tenth of a second and still works a little, as on the bench:
+  4.6 s in all, not 4.5. Left as it is, the control throws rely on it.
 - Between two ticks the picture moves the stones on along their speed. Without that a stone would jitter, because 1.7
   ticks fall on a frame.
 
@@ -27,17 +29,22 @@ Short notes on choices that are not obvious from the code.
   8.0–8.9 s on the screen; with 9 s for a person's aim, up to 1.2 s for the bot's thought and the pauses that is an
   estimate of 8–9 minutes. Two ends take about half. **Nobody has measured it with a person yet.**
 
+- Two stones of different sides equally far from the centre (within 0.1 mm): neither is nearer, so nobody scores, and the
+  last throw stays where it was, as after an empty end.
+- A stone's place is rounded to 0.1 mm before anything is decided, so that a saved match and a replay decide the same.
+
 ## The rivals
 
-`npm run tournament`, 300 matches of four ends per pair (±2.6 points). The upper one should win 60–78%.
+`npm run tournament`, 300 matches of four ends per pair (±2.6 points), 600 for the first three (±1.8). The upper one
+should win 60–78%.
 
 | Pair | Upper wins | Extra stones | Points by the last throw |
 |---|---|---|---|
-| Olia / Tymko | 78% | 13% | 65% |
-| Panas / Olia | 70% | 10% | 60% |
-| Hnat / Panas | 78% | 16% | 77% |
-| Motria / Hnat | 76% | 19% | 85% |
-| Lukash / Motria | 66% | 19% | 89% |
+| Olia / Tymko | 73% | 12% | 65% |
+| Panas / Olia | 74% | 11% | 60% |
+| Hnat / Panas | 76% | 16% | 76% |
+| Motria / Hnat | 75% | 19% | 85% |
+| Lukash / Motria | 67% | 19% | 89% |
 | Sofiia / Lukash | 65% | 24% | 91% |
 | Ovsii / Sofiia | 66% | 32% | 94% |
 
@@ -46,11 +53,12 @@ Short notes on choices that are not obvious from the code.
   `tools/weights.ts` lets five players play, writes down each position and how its end finished, and fits a line. With
   that table the hitter fell to 41%.
 - The task's errors of the hand were a guide; some were changed so that the steps hold together with the new judgement:
-  Tymko is steadier (0.37 / 1.5 instead of 0.42 / 1.70), Lukash and Sofiia a little less steady, the watchman steadier.
+  Tymko is steadier (0.36 / 1.45 instead of 0.42 / 1.70), Lukash and Sofiia a little less steady, the watchman steadier.
   The manners also cost strength: Tymko never brushes, Panas misjudges by eye, Hnat loves to hit.
 - A bot thinks in a worker until a deadline of 1.2 s and takes the best of what it has seen, so a slow TV gives a
   slightly weaker neighbour and not a longer wait. Ordinary computers need 10 ms, so the strength there is always the
-  same. If the worker does not start, the page thinks itself.
+  same. If the worker is silent for 1.8 s, or fails, the page answers itself, after two such cases always.
+- A bot throws within the same limits of the broom and the length as a person, its slips of the hand included.
 - A bot brushes like a person: it sees the stone with an error of the eye, decides a few times a second and spends the
   same strength.
 
@@ -78,7 +86,7 @@ Short notes on choices that are not obvious from the code.
 - The sky with the far shore is one picture, reeds are seven pictures, a stone's body is an atlas for 20 heights of the
   eye. Live paths are only the handles, the broom, the brush, the band, the trace and the spin arrow.
 - The picture has at most 2.4 million pixels, 1280×720 on a TV, and the browser stretches it. If a throw runs slower than
-  46 frames a second, the next one is drawn with fewer pixels (`src/view/quality.ts`); the choice is remembered. Texts are
+  46 frames a second, the next one is drawn with fewer pixels (`src/view/quality.ts`); the choice is remembered, and anything but a TV tries one step better at the next start. Texts are
   ordinary HTML over it and stay sharp.
 
 ## Words, sound, what brings one back
@@ -98,6 +106,11 @@ Short notes on choices that are not obvious from the code.
 - `npm run e2e` speeds matches up (`App.rush`); the slide itself stays the same, only more ticks fall on a frame.
 - It plays whole matches with the mouse, a finger, the keyboard and a remote, and on 8 screens and 3 TVs in both languages
   it checks that nothing scrolls, is cut off, lies on other words or covers the stone.
+
+## Known and left
+
+- After an update of the installed game in one tab, another tab that is still open and has not played a rival yet may not
+  find its old worker file when offline. The page then thinks itself; a reload cures it.
 
 ## Taken from Smalta
 

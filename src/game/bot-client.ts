@@ -13,40 +13,53 @@ export interface WorkerLike {
 }
 
 const spawn = (): WorkerLike => new Worker(new URL('./bot-worker.ts', import.meta.url), { type: 'module' });
-/** A worker that says nothing for so long is lost. */
-const LOST = 6000;
+/** A person waits two seconds at most. After that the page answers; a worker that was late twice running is not asked again. */
+const LATE = 1800;
 
 export class BotClient {
   private worker: WorkerLike | null = null;
   private id = 0;
+  private misses = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly create: () => WorkerLike = spawn, private readonly lost = LOST) {}
+  constructor(private readonly create: () => WorkerLike = spawn, private readonly late = LATE) {}
 
   choose(record: MatchRecord): Promise<BotThrow> {
     const request: BotRequest = { id: ++this.id, record, patience: PATIENCE };
     clearTimeout(this.timer);
     return new Promise((resolve) => {
-      const here = (): void => {
+      const here = (patience: number): void => {
         clearTimeout(this.timer);
+        resolve(solve({ ...request, patience }));
+      };
+      const broken = (): void => {
+        this.misses = 2;
         this.worker?.terminate();
         this.worker = null;
-        resolve(solve({ ...request, patience: 300 }));
+        here(300);
       };
-      try {
-        this.worker ??= this.create();
-      } catch {
-        here();
+      if (this.misses >= 2) {
+        here(300);
         return;
       }
-      this.worker.onmessage = ({ data }) => {
-        if (data.id !== request.id) return; // the answer to a match that has been left
-        clearTimeout(this.timer);
-        resolve(data.answer);
-      };
-      this.worker.onerror = here;
-      this.worker.postMessage(request);
-      this.timer = setTimeout(here, this.lost);
+      try {
+        this.worker ??= this.create();
+        this.worker.onmessage = ({ data }) => {
+          if (data.id !== request.id) return; // the answer to a match that has been left
+          this.misses = 0;
+          clearTimeout(this.timer);
+          resolve(data.answer);
+        };
+        this.worker.onerror = broken;
+        this.worker.postMessage(request);
+      } catch {
+        broken();
+        return;
+      }
+      this.timer = setTimeout(() => {
+        this.misses++;
+        here(100);
+      }, this.late);
     });
   }
 }

@@ -321,12 +321,12 @@ export function think({ state, ice, rival, seen, seed, rng, until = () => false 
   // The throw as it really leaves the hand; the brush sees the real stone on the real ice.
   const plan = best.p;
   const shot: Shot = {
-    aim: round(plan.aim + gauss(rng) * rival.aim, 4), d: round(slip(plan.d, gauss(rng), rival), 3), rot: plan.rot, seed,
+    aim: round(clamp(plan.aim + gauss(rng) * rival.aim, -MAX_AIM, MAX_AIM), 4), d: round(slip(plan.d, gauss(rng), rival), 3), rot: plan.rot, seed,
   };
   return { shot, brush: sweepFor(state.stones, shot, team, ice, new Watcher(plan, rival, mind, rng, 15)), plan };
 }
 
-const slip = (d: number, by: number, r: Rival): number => clamp(d + (by * r.length * d) / TEE, MIN_D - 4, MAX_D + 4);
+const slip = (d: number, by: number, r: Rival): number => clamp(d + (by * r.length * d) / TEE, MIN_D, MAX_D);
 
 /** Plays the throw through and writes down what the brush does. */
 function sweepFor(rest: readonly Rest[], shot: Shot, team: Team, ice: Ice, sweeper: Watcher): Sweeping {
