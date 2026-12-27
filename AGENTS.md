@@ -22,7 +22,7 @@ Codex and others); `CLAUDE.md` only points at this file, so change the rules her
   repository.
 - TVs are slow and run an old WebView. The build target is Chrome 90: no newer CSS or JS without a fallback
   (`roundRect`, `Array.at`, `:has`, container queries, `color-mix`, `dvh` alone...). In a frame, draw ready pictures and
-  a few simple shapes; no patterns, shadows, filters or long paths.
+  a few simple shapes; no patterns, shadows, filters or long paths. An even pace matters more than many frames.
 - Everything stored in the browser starts with `kryha` (the origin is shared with other projects).
 - The whole game must be playable with arrows, OK (Enter) and Back (Esc) only, and fit every screen from 360×640 to
   1920×1080 without scrolling. No button may cover the player's stone.

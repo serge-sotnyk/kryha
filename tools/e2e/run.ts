@@ -484,6 +484,11 @@ const scenarios: Scenario[] = [
     await g.shot('first');
     await page.reload();
     await page.waitForSelector('.item:has-text("Показати")');
+    // Declining the lesson is remembered, even if nothing is played.
+    await page.tap('.item:has-text("Розберуся")');
+    await page.reload();
+    await page.waitForSelector('.item');
+    g.check((await g.screen()) === 'home', 'the first visit is greeted twice');
     // The music that was off stays off when the sound comes back.
     await page.evaluate(() => window.kryha.change({ music: { on: false, volume: 2 } }));
     await page.tap('.speaker');

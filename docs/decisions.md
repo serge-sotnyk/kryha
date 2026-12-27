@@ -93,11 +93,14 @@ should win 60–78%.
   that is uneven at 60 goes over to an even 30 with the same picture, in the menu, before the first throw; only if that
   is uneven too the picture gets smaller, after a throw. A phone or a computer gives up pixels first. The choice is
   remembered; anything but a TV tries one step better at the next start.
-- Measured on the owner's TV (Xiaomi MiTV-MSSP1, Android 9, Mali-470, WebView 138) while a stone slides and is brushed:
-  1280×720 on a clear pond, 95% of the frames exactly two beats apart; with snowfall and drifts 70–91%; 1024×576 with the
-  same snowfall, 99%. The graphics chip is what holds it: its thread is busy 98% of the time and works a third of it. No
-  single part of the picture is to blame: without the ground, the sky, the reeds, the map or the snow it is as slow, and
-  `ImageBitmap` instead of canvases or rows of three lines win next to nothing.
+- Measured on the owner's TV (Xiaomi MiTV-MSSP1, Android 9, Mali-470, WebView 138). By the page's own clock 95% of the
+  frames of a throw at 1280×720 are exactly two beats apart, with snowfall 70–91%, at 1024×576 with the same snowfall 99%.
+  On the screen it is less even: 74–77% two beats apart, the rest one early or one late. The length of the step changes at
+  37–43% of the frames; in the first version, once it had made the picture smaller, at 71%. A smaller picture hardly helps
+  here (66, 75 and 80% at three sizes), and the owner found it good enough: the TV is the slowest case, not the main one.
+- The graphics chip is what holds it: its thread is busy 98% of the time and works a third of it. No single part of the
+  picture is to blame: without the ground, the sky, the reeds, the map or the snow it is as slow, and `ImageBitmap`
+  instead of canvases or rows of three lines win next to nothing.
 - To measure again: `adb reverse tcp:5199 tcp:5199`, `npx vite preview --port 5199`, open the page with `?tv=1` in the
   TV's WebView shell (`org.chromium.webview_shell`), which can be reached by the developer tools. When the frames were
   really shown: `dumpsys SurfaceFlinger --latency '<layer>'`. The shell drops colours like `#fbfbf8ed`, so the hint and the

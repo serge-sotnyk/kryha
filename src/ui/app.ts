@@ -181,11 +181,12 @@ export class App implements Host {
   // ---- Menus ----
 
   open(name: ScreenName, page = 0): void {
+    const greeted = this.path[0]?.name === 'first' && name !== 'first';
     if (name === 'home' || name === 'first' || name === 'pause' || name === 'result') this.path = [];
     const top = this.path[this.path.length - 1];
     if (top?.name === name) top.page = page;
     else this.path.push({ name, page });
-    if (this.path[0]!.name === 'first' && name !== 'first') this.meet();
+    if (greeted) this.meet();
     this.show();
   }
 
