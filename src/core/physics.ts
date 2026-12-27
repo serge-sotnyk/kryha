@@ -88,68 +88,78 @@ export interface Hits { stone: number; block: number }
  * both act on the live stone only.
  */
 export function step(stones: readonly Stone[], ice: Ice, sweep: number, tilt: number, dt = DT, hits?: Hits): void {
-  let anyMoves = false;
-  for (const s of stones) {
-    if (s.out) continue;
-    const v = Math.sqrt(s.vx * s.vx + s.vy * s.vy);
+  let movers = 0;
+  let mover = -1;
+  const n = stones.length;
+  for (let i = 0; i < n; i++) {
+    const s = stones[i]!;
+    const { vx, vy } = s;
+    if (s.out || (vx === 0 && vy === 0)) continue;
+    const v = Math.sqrt(vx * vx + vy * vy);
     if (v < STOP) {
       s.vx = s.vy = 0;
       s.spin = 0;
       continue;
     }
-    anyMoves = true;
+    movers++;
+    mover = i;
     const I = s.live ? sweep : 0;
     const slant = Math.abs(tilt);
     let f = FRICTION * (0.45 + 0.55 / Math.sqrt(Math.max(v, 0.04))) * (1 - 0.3 * I * (1 - 0.4 * slant));
-    for (const p of ice.snow) if (inSnow(s.x, s.y, p)) f *= 2.1 - 1.1 * I;
-    for (const p of ice.black) if (onStrip(s.x, s.y, p)) f *= BLACK;
-    const next = Math.max(0, v - f * dt);
-    let bend = (-Math.sign(s.spin) * CURL * (1 - 0.55 * I * (1 - slant))) / (v + 0.25);
+    for (let j = 0; j < ice.snow.length; j++) if (inSnow(s.x, s.y, ice.snow[j]!)) f *= 2.1 - 1.1 * I;
+    for (let j = 0; j < ice.black.length; j++) if (onStrip(s.x, s.y, ice.black[j]!)) f *= BLACK;
+    let bend = s.spin === 0 ? 0 : ((s.spin > 0 ? -CURL : CURL) * (1 - 0.55 * I * (1 - slant))) / (v + 0.25);
     if (s.wander) bend += WANDER * (1 - 0.5 * I) * (Math.sin(s.y * 0.42 + s.wander[0]) + 0.8 * Math.sin(s.y * 1.1 + s.wander[1]));
+    // A turn of less than a thousandth: the first terms of the sine and cosine are exact enough, quick, and the same in
+    // every browser.
     const turn = (bend - tilt * I * PUSH) * v * dt;
-    const c = Math.cos(turn);
-    const n = Math.sin(turn);
-    const k = next / v;
-    const { vx, vy } = s;
-    s.vx = (vx * c - vy * n) * k + ice.slope * dt;
-    s.vy = (vx * n + vy * c) * k;
+    const c = 1 - (turn * turn) / 2;
+    const k = Math.max(0, v - f * dt) / v;
+    s.vx = (vx * c - vy * turn) * k + ice.slope * dt;
+    s.vy = (vx * turn + vy * c) * k;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.ang += s.spin * Math.min(1, 0.35 + v * 0.4) * dt;
-    for (const b of ice.blocks) bounce(s, b, hits);
+    for (let j = 0; j < ice.blocks.length; j++) bounce(s, ice.blocks[j]!, hits);
     if (Math.abs(s.x) > HALF + R || s.y > BACK) s.out = true;
   }
-  if (!anyMoves) return;
-  for (let i = 0; i < stones.length; i++) {
-    const a = stones[i]!;
-    if (a.out) continue;
-    const still = a.vx === 0 && a.vy === 0;
-    for (let j = i + 1; j < stones.length; j++) {
-      const b = stones[j]!;
-      if (b.out || (still && b.vx === 0 && b.vy === 0)) continue;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const dd = dx * dx + dy * dy;
-      if (dd >= 4 * R * R || dd === 0) continue;
-      const d = Math.sqrt(dd);
-      const nx = dx / d;
-      const ny = dy / d;
-      const p = (2 * R - d) / 2;
-      a.x -= nx * p;
-      a.y -= ny * p;
-      b.x += nx * p;
-      b.y += ny * p;
-      const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
-      if (vn <= 0) continue;
-      const q = vn * BOUNCE;
-      a.vx -= q * nx;
-      a.vy -= q * ny;
-      b.vx += q * nx;
-      b.vy += q * ny;
-      b.spin = b.spin || -a.spin * 0.25;
-      if (hits) hits.stone = Math.max(hits.stone, vn);
+  if (movers === 0) return;
+  if (movers === 1) {
+    // Nearly always only the thrown stone moves.
+    const m = stones[mover]!;
+    for (let i = 0; i < n && !m.out; i++) {
+      if (i < mover) collide(stones[i]!, m, hits);
+      else if (i > mover) collide(m, stones[i]!, hits);
     }
+    return;
   }
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) collide(stones[i]!, stones[j]!, hits);
+}
+
+/** Equal masses: along the line between the centres 0.94 of the difference of speeds passes over. */
+function collide(a: Stone, b: Stone, hits?: Hits): void {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (dy >= 2 * R || dy <= -2 * R || a.out || b.out) return;
+  const dd = dx * dx + dy * dy;
+  if (dd >= 4 * R * R || dd === 0) return;
+  const d = Math.sqrt(dd);
+  const nx = dx / d;
+  const ny = dy / d;
+  const p = (2 * R - d) / 2;
+  a.x -= nx * p;
+  a.y -= ny * p;
+  b.x += nx * p;
+  b.y += ny * p;
+  const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+  if (vn <= 0) return;
+  const q = vn * BOUNCE;
+  a.vx -= q * nx;
+  a.vy -= q * ny;
+  b.vx += q * nx;
+  b.vy += q * ny;
+  b.spin = b.spin || -a.spin * 0.25;
+  if (hits) hits.stone = Math.max(hits.stone, vn);
 }
 
 function bounce(s: Stone, b: Block, hits?: Hits): void {
@@ -173,7 +183,13 @@ function bounce(s: Stone, b: Block, hits?: Hits): void {
   if (hits) hits.block = Math.max(hits.block, -vn);
 }
 
-export const moving = (stones: readonly Stone[]): boolean => stones.some((s) => !s.out && (s.vx !== 0 || s.vy !== 0));
+export function moving(stones: readonly Stone[]): boolean {
+  for (let i = 0; i < stones.length; i++) {
+    const s = stones[i]!;
+    if (!s.out && (s.vx !== 0 || s.vy !== 0)) return true;
+  }
+  return false;
+}
 
 // ---- Length of a slide ----
 
@@ -212,6 +228,7 @@ export interface Shot {
   /** Length of the slide without spin, brush and snow. */
   d: number;
   rot: Rot;
+  /** Negative: a stone without whims, for a plan. */
   seed: number;
 }
 
@@ -254,7 +271,7 @@ export class Slide {
     me.vy = v * Math.cos(a);
     me.spin = shot.rot * 2.2;
     me.live = true;
-    if (shot.rot === 0) {
+    if (shot.rot === 0 && shot.seed >= 0) {
       const rng = createRng(shot.seed);
       me.wander = [rng() * 2 * Math.PI, rng() * 2 * Math.PI];
     }

@@ -22,6 +22,21 @@ const TALL = FAR - BEND + squeezed(BEND - NEAR);
 /** Height of the picture for a width of 1. */
 export const INSET_RATIO = TALL / (SIDE * 2);
 
+export interface InsetView {
+  stones: readonly Rest[];
+  trail: readonly (readonly [number, number])[];
+  aim: number | null;
+  team: Team;
+  counting: ReadonlySet<Rest> | null;
+  spot: { x: number; y: number } | null;
+  /** 0..1: things to notice breathe with it. */
+  pulse: number;
+  /** A stone that is not on the ice any more, but whose distance has to be beaten. */
+  ghost?: Rest | null;
+  /** Draw over what is there already. */
+  over?: boolean;
+}
+
 export class Inset {
   private readonly base: HTMLCanvasElement;
   private readonly m: number;
@@ -114,9 +129,26 @@ export class Inset {
     return this.box.y + up * this.m;
   }
 
-  draw(g: Ctx, o: { stones: readonly Rest[]; trail: readonly (readonly [number, number])[]; aim: number | null; team: Team; counting: ReadonlySet<Rest> | null; spot: { x: number; y: number } | null; pulse: number }): void {
+  draw(g: Ctx, o: InsetView): void {
     const { box, m } = this;
-    g.drawImage(this.base, box.x, box.y);
+    if (!o.over) g.drawImage(this.base, box.x, box.y);
+    if (o.ghost) {
+      // Where the stone of the other side has stopped, and how near one has to come: the warm-up and the draw.
+      g.save();
+      rounded(g, box.x, box.y, box.w, box.h, m * 0.42);
+      g.clip();
+      const { x, y, team } = o.ghost;
+      g.beginPath();
+      g.arc(this.x(0), this.y(TEE), Math.max(2, Math.hypot(x, y - TEE) * m), 0, 7);
+      g.setLineDash([m * 0.16, m * 0.13]);
+      g.strokeStyle = 'rgba(18,48,62,0.8)';
+      g.lineWidth = Math.max(1.2, m * 0.055);
+      g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = 0.6;
+      if (y < FAR) dot(g, this.x(x), this.y(y), Math.max(4.6, R * m * 1.12), team);
+      g.restore();
+    }
     if (o.trail.length > 1) {
       g.beginPath();
       let first = true;

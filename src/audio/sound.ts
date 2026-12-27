@@ -18,6 +18,7 @@ export class Sound {
   ctx: AudioContext | null = null;
   effects: GainNode | null = null;
   private setting: SoundSetting = { on: true, volume: 4 };
+  private tune: SoundSetting = { on: true, volume: 3 };
   private hum: Loop | null = null;
   private rustle: Loop | null = null;
   private grit: Loop | null = null;
@@ -31,8 +32,9 @@ export class Sound {
     });
   }
 
-  configure(effects: SoundSetting): void {
+  configure(effects: SoundSetting, music: SoundSetting): void {
     this.setting = effects;
+    this.tune = music;
     if (this.ctx && this.effects) this.effects.gain.setTargetAtTime(loudness(effects), this.ctx.currentTime, 0.03);
   }
 
@@ -167,6 +169,16 @@ export class Sound {
 
   good(): void {
     [523, 659, 784].forEach((f, i) => this.ping(f, 0.085, 0.7, 'sine', i * 0.11));
+  }
+
+  win(): void {
+    [392, 523, 659, 784, 1047].forEach((f, i) => this.ping(f, 0.085, 1.1, 'sine', i * 0.14));
+  }
+
+  /** The music plays only while nothing slides. */
+  calm(still: boolean): void {
+    void still;
+    void this.tune;
   }
 
   ui(kind: 'move' | 'press' | 'back'): void {

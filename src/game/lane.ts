@@ -41,7 +41,8 @@ export class Lane {
   /** Seconds on the screen since the stone was let go. */
   since = 0;
 
-  private shot: Shot | null = null;
+  /** The throw that is being made or was made last. */
+  shot: Shot | null = null;
   private script: Sweeper | null = null;
   private log: Sweeping = [];
   private kick = 0;

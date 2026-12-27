@@ -30,7 +30,7 @@ export function computeLayout(w: number, h: number, tv: boolean, safe: Insets = 
   const wide = Math.min(tall / INSET_RATIO, (r - l) * 0.27);
   const inset: Box = { x: Math.round(r - wide), y: t, w: Math.round(wide), h: Math.round(wide * INSET_RATIO) };
 
-  const score: Box = { x: l, y: t, w: Math.round(Math.min(inset.x - l - pad, text * 18.5)), h: Math.round(text * (kind === 'low' ? 5 : 5.6)) };
+  const score: Box = { x: l, y: t, w: Math.round(Math.min(inset.x - l - pad, text * 18.5)), h: Math.round(text * 5.6) };
 
   const button = tv ? text * 2.4 : clamp(text * 3, 46, 58);
   const spin: Box = { x: l, y: Math.round(b - button), w: Math.round(button * 3 + 8), h: Math.round(button) };

@@ -48,7 +48,127 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .hud:not([data-kind='tall']).offers .note { transform: translateY(calc(-3.4em - 8px)); }
 .tv .menu { display: none; }
 
+/* ---- The score ---- */
+.score { position: absolute; pointer-events: none; display: flex; flex-direction: column; gap: 0.12em; padding: 0.45em 0.7em 0.4em; background: rgba(251, 251, 248, 0.93); border-radius: 0.6em; }
+.side { display: flex; align-items: center; gap: 0.5em; flex: 1; border-radius: 0.35em; }
+.side .mark { width: 1.35em; height: 1.35em; flex: none; }
+.side .name { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side.turn .name { font-weight: 600; }
+.side.turn .name::after { content: ''; display: inline-block; width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--beet); margin-left: 0.4em; vertical-align: 0.12em; }
+.side .left { display: flex; gap: 0.22em; margin-left: auto; align-items: center; }
+.side i { width: 0.58em; height: 0.58em; border-radius: 50%; background: none; box-shadow: inset 0 0 0 0.1em rgba(18, 48, 62, 0.3); }
+.side i.on { background: var(--ink); box-shadow: none; }
+.side i.last { width: 0.95em; height: 0.95em; box-shadow: inset 0 0 0 0.1em var(--ink); }
+.side i.last.on { background: var(--ink); box-shadow: inset 0 0 0 0.1em var(--ink), inset 0 0 0 0.22em var(--snow); }
+.side i.last:not(.on) { box-shadow: inset 0 0 0 0.1em rgba(18, 48, 62, 0.3); }
+.side .points { font: 700 1.65em/1 'Arsenal', serif; min-width: 1.05em; text-align: right; }
+.now { font-size: 0.88em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-top: 1px solid var(--hair); padding-top: 0.2em; }
+
 /* ---- Menus ---- */
-.panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; padding: var(--pad); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.7em; }
-.panel h1 { font-size: 5em; }
+/* A drift of snow with the menu written on it: at the side of a wide screen, over the whole of a small one. */
+.panel { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+.sheet { position: absolute; top: 0; bottom: 0; left: 0; width: calc(23em + var(--pad) * 2); max-width: 100%; padding: var(--pad); background: var(--snow); display: flex; flex-direction: column; justify-content: center; gap: 1em; border-radius: 0 3.2em 0 0 / 0 9em 0 0; }
+[data-kind='wide'] .sheet { padding-left: calc(var(--pad) + 1em); width: calc(25em + var(--pad) * 2); }
+.sheet h1 { font-size: 5.2em; letter-spacing: -0.01em; color: var(--blue); }
+.sheet h2 { font-size: 2em; }
+.sheet h3 { font-size: 1.25em; }
+.tagline { font-size: 1.05em; }
+.about, .count { font-size: 0.92em; color: #41606e; }
+.items { display: flex; flex-direction: column; gap: 0.15em; }
+.item { display: flex; align-items: center; min-height: 2.85em; padding: 0.25em 0.9em 0.25em 2.5em; text-align: left; border-radius: 0.5em; position: relative; }
+.item b { display: block; font: 700 1.45em/1.15 'Arsenal', serif; }
+.item small, .words small { display: block; font-size: 0.86em; line-height: 1.25; color: #41606e; }
+.item::before { content: ''; position: absolute; left: 0.55em; top: 50%; width: 1.35em; height: 1.35em; margin-top: -0.675em; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #5a3d00 0 17%, var(--honey) 20% 48%, #3b464f 51%); transform: scale(0); transition: transform 0.12s; }
+.item:focus::before, .item:hover::before { transform: scale(1); }
+.item:hover, .item:focus { background: rgba(44, 95, 152, 0.1); }
+.item:focus-visible, .tv .item:focus { outline: 0.14em solid var(--blue); outline-offset: 0; }
+.foot { display: flex; flex-wrap: wrap; gap: 0.6em; align-items: center; }
+.body { display: flex; flex-direction: column; gap: 0.6em; }
+
+.home header { display: flex; flex-direction: column; gap: 0.7em; }
+.object { flex: none; width: 2.9em; height: 2.9em; display: block; }
+.emblem { width: 100%; height: 100%; display: block; }
+.words { flex: 1; }
+.tally { font: 700 1.3em/1 'Arsenal', serif; white-space: nowrap; }
+
+.sheet.wide { width: calc(50em + var(--pad) * 2); }
+.cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35em 0.7em; }
+.rival { display: flex; align-items: center; gap: 0.7em; padding: 0.35em 0.8em 0.35em 0.5em; min-height: 3.7em; text-align: left; border-radius: 0.5em; }
+.rival b { display: block; font: 700 1.3em/1.1 'Arsenal', serif; }
+.rival:hover, .rival:focus { background: rgba(44, 95, 152, 0.1); }
+.rival:focus-visible, .tv .rival:focus { outline: 0.14em solid var(--blue); outline-offset: 0; }
+.rivals .foot .choice { flex: 1; }
+
+.book { display: grid; grid-template-columns: 1.15fr 1fr; gap: 0.4em 2.2em; }
+.book ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.1em; }
+.book div.page { display: flex; flex-direction: column; gap: 0.5em; }
+.book li { display: flex; align-items: center; gap: 0.6em; min-height: 2.35em; border-bottom: 1px solid var(--hair); }
+.book .object { width: 1.9em; height: 1.9em; }
+
+.rules { flex-direction: row; align-items: center; gap: 1.6em; width: calc(46em + var(--pad) * 2) !important; justify-content: flex-start; }
+.rules .body { flex: 1; max-width: 27em; }
+.figure { flex: none; }
+.rules .foot { margin-top: 0.5em; }
+
+.rows { display: flex; flex-direction: column; gap: 0.35em; }
+.more { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.choice { display: flex; align-items: center; gap: 0.7em; min-height: 2.8em; padding: 0.2em 0.5em 0.2em 0.7em; border-radius: 0.5em; cursor: pointer; }
+.choice:focus { background: rgba(44, 95, 152, 0.1); }
+.choice:focus-visible, .tv .choice:focus { outline: 0.14em solid var(--blue); outline-offset: 0; }
+.caption { flex: 1; font-weight: 600; }
+.values { display: flex; gap: 0.2em; }
+.option { padding: 0.45em 0.7em; border-radius: 0.45em; white-space: nowrap; }
+.option:hover { background: rgba(44, 95, 152, 0.12); }
+.option[aria-checked='true'] { background: var(--ink); color: var(--snow); font-weight: 600; }
+.bars { align-items: flex-end; height: 2.3em; }
+.bar { width: 1.7em; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.bar:not(:first-child)::after { content: ''; width: 1.05em; border-radius: 0.2em; background: rgba(18, 48, 62, 0.2); }
+.bar:nth-child(2)::after { height: 28%; }
+.bar:nth-child(3)::after { height: 44%; }
+.bar:nth-child(4)::after { height: 60%; }
+.bar:nth-child(5)::after { height: 78%; }
+.bar:nth-child(6)::after { height: 96%; }
+.bar.on:not(:first-child)::after { background: var(--blue); }
+.bar:first-child { font-size: 1.3em; align-items: center; opacity: 0.45; }
+.bar:first-child.on { opacity: 1; font-weight: 600; }
+
+.verdict { display: flex; flex-direction: column; gap: 0.7em; }
+.verdict h2 { font-size: 2.5em; color: var(--blue); }
+.ends { border-collapse: collapse; width: 100%; }
+.ends th { text-align: left; font-weight: 600; white-space: nowrap; padding: 0.3em 0; }
+.ends th .mark { width: 1.25em; height: 1.25em; vertical-align: -0.28em; margin-right: 0.45em; }
+.ends td { text-align: center; padding: 0.3em 0.35em; min-width: 1.6em; }
+.ends td.total { font: 700 1.6em/1 'Arsenal', serif; text-align: right; }
+.ends tr + tr > * { border-top: 1px solid var(--hair); }
+blockquote { margin: 0; display: flex; align-items: center; gap: 0.8em; }
+blockquote p { flex: 1; }
+
+/* Small and upright: the menu takes the whole width; the result lies at the bottom, under the house. */
+[data-kind='tall'] .sheet { width: 100% !important; border-radius: 0; }
+/* The name of the game is on the sky, over the pond. */
+[data-kind='tall'] .home header, [data-kind='tall'] .first h1 { position: fixed; left: calc(var(--pad) + 0.4rem); top: calc(var(--pad) + 0.6rem + env(safe-area-inset-top)); }
+[data-kind='tall'] .rivals .caption, [data-kind='low'] .notebook .about { display: none; }
+[data-kind='tall'] .home, [data-kind='tall'] .first, [data-kind='tall'] .pause, [data-kind='tall'] .result { top: auto; border-radius: 50% 50% 0 0 / 1.6em 1.6em 0 0; padding-top: calc(var(--pad) + 1.2em); }
+[data-kind='tall'] .cards, [data-kind='tall'] .book { grid-template-columns: 1fr; }
+[data-kind='tall'] .cards { gap: 0.2em; }
+[data-kind='tall'] .rules { flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
+[data-kind='tall'] .rules .body { flex: none; width: 100%; max-width: 30em; }
+
+/* Low screens and televisions: two columns instead of a long list. */
+[data-kind='low'] .home, .tv .home { width: calc(32em + var(--pad) * 2); }
+[data-kind='low'] .home .items, .tv .home .items, [data-kind='low'] .exercises .items, .tv .exercises .items { display: grid; grid-template-columns: 1fr 1fr; gap: 0.15em 0.6em; }
+[data-kind='low'] .exercises, .tv .exercises { width: calc(40em + var(--pad) * 2); }
+[data-kind='low'] .sheet, .tv .sheet { gap: 0.7em; }
+[data-kind='low'] .home header { flex-direction: row; align-items: baseline; gap: 0.8em; }
+[data-kind='low'] .sheet h1 { font-size: 3.4em; }
+[data-kind='low'] .sheet h2, .tv .sheet h2 { font-size: 1.7em; }
+[data-kind='low'] .rival { min-height: 3.3em; }
+[data-kind='low'] .book li, .tv .book li { min-height: 1.95em; }
+[data-kind='low'] .book .object, .tv .book .object { width: 1.6em; height: 1.6em; }
+[data-kind='low'] .notebook, .tv .notebook { gap: 0.4em; }
+[data-kind='low'] .result .items, .tv .result .items { display: grid; grid-template-columns: 1fr 1fr; white-space: nowrap; }
+[data-kind='low'] .result, .tv .result { width: calc(26em + var(--pad) * 2); }
+[data-kind='low'] .result .item, .tv .result .item { padding-right: 0.3em; }
+[data-kind='low'] .verdict { gap: 0.4em; }
+
 .fps { position: absolute; left: 50%; top: 0; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 0.2em 0.7em; font: 600 14px/1.4 monospace; pointer-events: none; }

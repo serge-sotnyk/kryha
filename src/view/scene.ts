@@ -23,6 +23,8 @@ export interface GaugeWords { guard: string; house: string; out: string }
 export interface Extra {
   /** Somebody is choosing a throw now: the broom, the spin and the gauge are shown. */
   aiming: boolean;
+  /** The strength is shown: a person chooses. */
+  gauge: boolean;
   /** Which part of the choice the remote is at; null without a remote. */
   step: 'spin' | 'aim' | null;
   /** Whose handles the broom and the brush have. */
@@ -31,10 +33,19 @@ export interface Extra {
   counting: ReadonlySet<Rest> | null;
   /** A place that a hint speaks of. */
   spot: { x: number; y: number } | null;
+  /** The first stone of a warm-up, whose distance is to be beaten. */
+  ghost: Rest | null;
   /** The camera looks at the house. */
   house: boolean;
+  /** The map in the corner. */
+  map: boolean;
+  /** Parts of the screen, from the left and from below, that a menu covers: the house moves to what is left. */
+  cover: { left: number; bottom: number };
 }
-export const QUIET: Extra = { aiming: false, step: null, team: 0, counting: null, spot: null, house: false };
+export const QUIET: Extra = { aiming: false, gauge: false, step: null, team: 0, counting: null, spot: null, ghost: null, house: false, map: true, cover: { left: 0, bottom: 0 } };
+
+/** Where the rival's thing stands, and its size in metres. */
+const GUEST = { x: -3.15, y: 17.4, size: 0.95 };
 
 interface Fleck { x: number; y: number; z: number; vx: number; vz: number; life: number }
 
@@ -52,6 +63,8 @@ export class Scene {
   private places: Places = { inset: null, gauge: null, text: 14 };
   private words: GaugeWords = { guard: '', house: '', out: '' };
   private flecks: Fleck[] = [];
+  /** The rival's thing, left on the bank beside the house. */
+  guest: HTMLImageElement | null = null;
   private readonly flakes: [number, number, number, number][] = [];
   /** Pixels of the canvas in a CSS pixel. */
   private q = 1;
@@ -152,7 +165,10 @@ export class Scene {
     const { me } = lane;
     const thrown = lane.slide !== null;
     const at = extra.house || (thrown && me.out) ? { x: 0, y: TEE } : thrown ? { x: me.x, y: me.y } : null;
-    this.cam.follow(at, dt);
+    const { cam } = this;
+    const { left, bottom } = extra.cover;
+    const { k } = cam.project(0, extra.house ? TEE : 7);
+    cam.follow(at, dt, false, { x: (-left * cam.w) / 2 / k, y: extra.house ? (-bottom * cam.hh) / 2 / k : 0 });
   }
 
   /** One picture from wherever the eye is now: for the banner. */
@@ -175,6 +191,7 @@ export class Scene {
     this.backdrop!.drawSheen(g, cam);
     this.drawTraces(lane);
 
+    if (extra.house && extra.counting) this.drawCounting(extra.counting);
     if (waiting) this.drawBroom(lane.aim, TEE, extra.team);
     // From far to near: reeds, stones and the brush cover each other as they stand.
     const own = phase === 'idle' || me.out ? null : { ...me, team: lane.team };
@@ -182,12 +199,24 @@ export class Scene {
     all.sort((a, b) => b.y - a.y);
     let from = Infinity;
     const slide = lane.slide;
+    let guest = this.guest;
     for (const s of all) {
+      if (guest && s.y < GUEST.y) {
+        this.plants!.draw(g, cam, from, GUEST.y, t);
+        from = GUEST.y;
+        this.drawGuest(guest);
+        guest = null;
+      }
       this.plants!.draw(g, cam, from, s.y, t);
       from = s.y;
       if (s === own && slide && slide.sweep > 0.05) this.drawBrushes(s.x, s.y, slide.sweep, slide.tilt, dt, lane.team);
       if (s === own && phase !== 'slide' && phase !== 'still') this.drawBand(me.x, me.y);
       this.stones!.draw(g, cam, s);
+    }
+    if (guest) {
+      this.plants!.draw(g, cam, from, GUEST.y, t);
+      from = GUEST.y;
+      this.drawGuest(guest);
     }
     this.plants!.draw(g, cam, from, -99, t);
     if (waiting) this.drawSpin(me.x, me.y, lane.rot, extra.step === 'spin');
@@ -196,10 +225,37 @@ export class Scene {
 
     if (slide && phase === 'slide' && !me.out && slide.stamina < 1) this.drawStamina(me.x, me.y, slide.stamina);
     const pulse = 0.5 + 0.5 * Math.sin(t * 3.4);
-    this.inset?.draw(g, {
-      stones: own && (slide || me.y > 1) ? all : lane.others, trail: lane.trail, aim: waiting ? lane.aim : null, team: extra.team, counting: extra.counting, spot: waiting ? extra.spot : null, pulse,
+    if (extra.map) this.inset?.draw(g, {
+      stones: own && (slide || me.y > 1) ? all : lane.others, trail: lane.trail, aim: waiting ? lane.aim : null, team: extra.team, counting: extra.counting, spot: waiting ? extra.spot : null, ghost: extra.ghost, pulse,
     });
-    if (this.gauge && (waiting || phase === 'kick')) this.drawGauge(lane.pull, extra.step !== 'spin');
+    if (this.gauge && extra.gauge && (waiting || phase === 'kick')) this.drawGauge(lane.pull, extra.step !== 'spin');
+  }
+
+  private drawGuest(picture: HTMLImageElement): void {
+    const { cam, g } = this;
+    const p = cam.project(GUEST.x, GUEST.y);
+    const w = p.k * GUEST.size;
+    g.beginPath();
+    g.ellipse(p.x, p.y, w * 0.5, w * 0.5 * Math.sin(cam.elevation(GUEST.y)) * 0.6, 0, 0, 7);
+    g.fillStyle = css(rgb(this.light.shadow), 0.22);
+    g.fill();
+    g.drawImage(picture, p.x - w / 2, p.y - w * 0.92, w, w);
+  }
+
+  /** Rings under the stones that bring points. */
+  private drawCounting(stones: ReadonlySet<Rest>): void {
+    const { cam, g, t } = this;
+    g.lineWidth = Math.max(2, cam.f * 0.004);
+    for (const s of stones) {
+      const p = cam.project(s.x, s.y);
+      const r = p.k * R * (1.75 + 0.12 * Math.sin(t * 3.4));
+      g.beginPath();
+      g.ellipse(p.x, p.y, r, r * Math.sin(cam.elevation(s.y)), 0, 0, 7);
+      g.fillStyle = 'rgba(255,255,255,0.55)';
+      g.fill();
+      g.strokeStyle = '#ffffff';
+      g.stroke();
+    }
   }
 
   private line(color: string, w: number, ...pts: { x: number; y: number }[]): void {

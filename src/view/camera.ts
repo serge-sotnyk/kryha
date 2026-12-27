@@ -39,14 +39,14 @@ export class Camera {
     this.horizon = this.cy - (this.f * this.sin) / this.cos;
   }
 
-  /** Where the eye wants to be: at rest behind the line, or following a stone at (x, y). */
-  follow(at: { x: number; y: number } | null, dt: number, jump = false): void {
+  /** Where the eye wants to be: at rest behind the line, or following a stone at (x, y), `aside` metres off. */
+  follow(at: { x: number; y: number } | null, dt: number, jump = false, aside = { x: 0, y: 0 }): void {
     const y = at ? at.y : 0;
     const k = Math.max(0, Math.min(1, (y - 7) / 9));
     const e = k * k * (3 - 2 * k);
     const q = jump ? 1 : 1 - Math.exp(-dt * (at ? 7 : 6));
-    this.x = mixed(this.x, at ? at.x * 0.7 * (1 - e * 0.4) : 0, q);
-    this.y = mixed(this.y, Math.min(y, TEE) - 5.6 + e * 1.4, q);
+    this.x = mixed(this.x, (at ? at.x * 0.7 * (1 - e * 0.4) : 0) + aside.x, q);
+    this.y = mixed(this.y, Math.min(y, TEE) - 5.6 + e * 1.4 + aside.y, q);
     this.h = mixed(this.h, 2.9 + e * 2.7, q);
     this.l = mixed(this.l, mixed(13.4, 4.8, e), q);
     this.turn();
