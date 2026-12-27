@@ -33,7 +33,7 @@ const browser = await chromium.launch({ channel: 'chrome' });
 try {
   const page = await browser.newPage();
   await page.goto('http://localhost:5199/kryha/');
-  await page.waitForSelector('.panel .button'); // the fonts are loaded by then
+  await page.waitForFunction('window.kryha && window.kryha.layout'); // the fonts are loaded by then
   for (const [path, call, ...args] of jobs) {
     const url = await page.evaluate(async ([name, list]) => {
       const draw = (await import(/* @vite-ignore */ `${'/kryha'}/tools/icons/draw.ts`)) as Record<string, (...a: unknown[]) => HTMLCanvasElement>;

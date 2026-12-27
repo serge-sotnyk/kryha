@@ -15,7 +15,7 @@ Short notes on choices that are not obvious from the code.
 
 - The step was made about a third faster without changing the slide: when one stone moves, the others are not looked at,
   and the small turn of the velocity is done by the first terms of sine and cosine. Bots try hundreds of slides a throw.
-- A negative seed means a throw without the ice's whims: exercises for the hand and the bots' first look use it.
+- A negative seed means a throw without the ice's whims: with it the bots work out where a throw goes on the whole.
 
 ## The rules
 
@@ -63,6 +63,10 @@ Short notes on choices that are not obvious from the code.
   above all on the small map.
 - The teams differ in the shape of the handle too: a gooseneck on one post, a bar on two. On the small map it is a dot
   and a dash.
+- Checked with Chrome's emulation of protanopia, deuteranopia, tritanopia and of no colour at all: yellow stays light and
+  beet-red dark, so the stones can be told apart in every one, and the small map has the dot and the dash as well.
+- What lies on the ice must be seen in the picture and on the map alike. The log was once only on the map, and a stone
+  bounced off nothing; it is now drawn with a few strokes among the stones.
 - Fonts: Arsenal (headings, numbers) and Fixel Text (everything else), both made in Ukraine, both OFL with Cyrillic.
 
 ## Drawing fast
@@ -77,7 +81,34 @@ Short notes on choices that are not obvious from the code.
   46 frames a second, the next one is drawn with fewer pixels (`src/view/quality.ts`); the choice is remembered. Texts are
   ordinary HTML over it and stay sharp.
 
+## Words, sound, what brings one back
+
+- The owner does not know the rules of curling and asked for an introduction. So the first visit offers five short pages
+  with pictures and five exercises, declined with one press; in a match one hint a turn is chosen from what lies on the
+  ice (`src/game/hints.ts`). A hint tells what is worth doing, never how hard to throw. They can be switched off.
+- To come back for: the notebook (matches against every neighbour, the pond of the day) and the replay of the throw that
+  decided, both chosen by the owner. The throw that decided is the one
+  that brought its side the most points in the count at that moment, or the winning extra stone.
+- Rivals say a line now and then, not at every throw and never the same twice running, about what the throw was meant for.
+- Music: short made-up phrases on a plucked string, in D Dorian, with long silences. It fades out in a tenth of a second
+  when a stone starts and comes back a second or more after it stops.
+
+## Checks in the browser
+
+- `npm run e2e` speeds matches up (`App.rush`); the slide itself stays the same, only more ticks fall on a frame.
+- It plays whole matches with the mouse, a finger, the keyboard and a remote, and on 8 screens and 3 TVs in both languages
+  it checks that nothing scrolls, is cut off, lies on other words or covers the stone.
+
 ## Taken from Smalta
 
 - The service worker, the Android app, the workflows and the way menus are walked with arrows; see the reasons in
   Smalta's own `docs/decisions.md`.
+
+## What only the owner can check
+
+- **The speed on the TV**: at least 45 frames a second while a stone slides ("Frames per second" in the settings). If it is
+  slower, the picture gets fewer pixels by itself; if that is not enough, see "Drawing fast".
+- The feel of a throw with a finger on a real phone and with the real remote: are the steps of a held arrow right?
+- The sounds and the music by ear: the hum against the hits, and whether the music is a pleasure or a nuisance.
+- The length of a match with a living person (the estimate is 8–9 minutes for four ends).
+- Whether the rivals feel as strong as the tournament says, and whether Tymko can be beaten in the first match.

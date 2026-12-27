@@ -2,12 +2,12 @@
 // beforehand (ground, far shore, reeds, stones, the small map, the gauge);
 // a frame only puts the pictures together and adds a few lines.
 
-import { HALF, HOG, MAX_D, pullOf, R, TEE, type Rest, type Team } from '../core/physics.ts';
+import { HALF, HOG, MAX_D, pullOf, R, TEE, type Block, type Rest, type Team } from '../core/physics.ts';
 import type { Pond } from '../core/pond.ts';
 import { createRng } from '../core/rng.ts';
 import type { Lane } from '../game/lane.ts';
 import { Backdrop } from './backdrop.ts';
-import { Camera } from './camera.ts';
+import { Camera, type Point } from './camera.ts';
 import { canvas, css, rgb, type Ctx } from './canvas.ts';
 import { Ground, PAINT } from './ground.ts';
 import { dot, Inset, rounded, type Box } from './inset.ts';
@@ -196,27 +196,24 @@ export class Scene {
     // From far to near: reeds, stones and the brush cover each other as they stand.
     const own = phase === 'idle' || me.out ? null : { ...me, team: lane.team };
     const all = own ? [...lane.others, own] : [...lane.others];
-    all.sort((a, b) => b.y - a.y);
+    const { slide } = lane;
+    const standing: { y: number; draw: () => void }[] = all.map((s) => ({
+      y: s.y,
+      draw: () => {
+        if (s === own && slide && slide.sweep > 0.05) this.drawBrushes(s.x, s.y, slide.sweep, slide.tilt, dt, lane.team);
+        if (s === own && phase !== 'slide' && phase !== 'still') this.drawBand(me.x, me.y);
+        this.stones!.draw(g, cam, s);
+      },
+    }));
+    const { guest } = this;
+    if (guest) standing.push({ y: GUEST.y, draw: () => this.drawGuest(guest) });
+    for (const b of lane.ice.blocks) if (b.x !== b.x2) standing.push({ y: (b.y + b.y2) / 2, draw: () => this.drawLog(b) });
+    standing.sort((p, q) => q.y - p.y);
     let from = Infinity;
-    const slide = lane.slide;
-    let guest = this.guest;
-    for (const s of all) {
-      if (guest && s.y < GUEST.y) {
-        this.plants!.draw(g, cam, from, GUEST.y, t);
-        from = GUEST.y;
-        this.drawGuest(guest);
-        guest = null;
-      }
+    for (const s of standing) {
       this.plants!.draw(g, cam, from, s.y, t);
       from = s.y;
-      if (s === own && slide && slide.sweep > 0.05) this.drawBrushes(s.x, s.y, slide.sweep, slide.tilt, dt, lane.team);
-      if (s === own && phase !== 'slide' && phase !== 'still') this.drawBand(me.x, me.y);
-      this.stones!.draw(g, cam, s);
-    }
-    if (guest) {
-      this.plants!.draw(g, cam, from, GUEST.y, t);
-      from = GUEST.y;
-      this.drawGuest(guest);
+      s.draw();
     }
     this.plants!.draw(g, cam, from, -99, t);
     if (waiting) this.drawSpin(me.x, me.y, lane.rot, extra.step === 'spin');
@@ -229,6 +226,33 @@ export class Scene {
       stones: own && (slide || me.y > 1) ? all : lane.others, trail: lane.trail, aim: waiting ? lane.aim : null, team: extra.team, counting: extra.counting, spot: waiting ? extra.spot : null, ghost: extra.ghost, pulse,
     });
     if (this.gauge && extra.gauge && (waiting || phase === 'kick')) this.drawGauge(lane.pull, extra.step !== 'spin');
+  }
+
+  /** A log frozen into the ice, with snow on its back. */
+  private drawLog({ x, y, x2, y2, r }: Block): void {
+    const { cam, g } = this;
+    const at = (u: number, z: number, near = 0): Point => cam.project(x + (x2 - x) * u, y + (y2 - y) * u - near, z);
+    const { k } = at(0.5, 0);
+    if (Math.min(y, y2) - cam.y < 0.8) return;
+    const w = Math.max(3, k * r * 2);
+    g.lineCap = 'round';
+    this.line(css(rgb(this.light.shadow), 0.28), w * 0.9, at(0, 0, 0.05), at(1.02, 0, 0.05));
+    this.line('#4f3621', w, at(0, r), at(1, r));
+    this.line('#7a5636', w * 0.62, at(0, r * 1.15), at(1, r * 1.15));
+    this.line('rgba(58,38,22,0.55)', Math.max(0.8, w * 0.06), at(0.08, r * 0.95), at(0.46, r * 0.9));
+    this.line('rgba(58,38,22,0.55)', Math.max(0.8, w * 0.06), at(0.4, r * 1.3), at(0.86, r * 1.25));
+    // A knot of a broken branch.
+    this.line('#4f3621', w * 0.4, at(0.66, r * 1.4), at(0.72, r * 2.9));
+    for (const [a, b] of [[0.1, 0.34], [0.46, 0.58], [0.8, 0.92]] as const) this.line(this.light.snow, w * 0.34, at(a, r * 1.85), at(b, r * 1.85));
+    // The cut end, turned to the viewer.
+    const end = at(y < y2 ? 0 : 1, r);
+    g.beginPath();
+    g.ellipse(end.x + (y < y2 ? -1 : 1) * w * 0.12, end.y, w * 0.34, w * 0.46, 0, 0, 7);
+    g.fillStyle = '#c69b63';
+    g.fill();
+    g.strokeStyle = '#8f6638';
+    g.lineWidth = Math.max(0.8, w * 0.07);
+    g.stroke();
   }
 
   private drawGuest(picture: HTMLImageElement): void {

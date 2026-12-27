@@ -63,9 +63,9 @@ export function banner(w: number, h: number, title: string): HTMLCanvasElement {
   scene.setPond({ ...evenPond(12), look: { ...LOOK, seed: 12, time: 'evening', sun: 0.76 } });
   scene.resize(W, H, 1);
   const lane = new Lane(FLAT);
-  lane.set([{ x: -0.45, y: 18.35, team: 1, ang: 0.6 }, { x: 0.5, y: 17.6, team: 0, ang: -0.4 }, { x: 0.05, y: 14.9, team: 1, ang: 0.2 }], null);
+  lane.set([{ x: -0.45, y: 18.35, team: 1, ang: 0.6 }, { x: 0.5, y: 17.6, team: 0, ang: -0.4 }, { x: -0.55, y: 15.95, team: 0, ang: 0.2 }], null);
   lane.pull = pullOf(18);
-  Object.assign(scene.cam, { x: 0.15, y: 12.2, h: 2.6, l: 6.6 });
+  Object.assign(scene.cam, { x: 0.15, y: 12.5, h: 2.9, l: 10.8 });
   scene.cam.resize(W, H);
   scene.drawStill(lane, QUIET);
   const g = el.getContext('2d')!;
@@ -74,10 +74,10 @@ export function banner(w: number, h: number, title: string): HTMLCanvasElement {
   veil.addColorStop(1, 'rgba(251,251,248,0)');
   g.fillStyle = veil;
   g.fillRect(0, 0, W, H);
-  g.font = "700 250px 'Arsenal'";
+  g.font = "700 240px 'Arsenal'";
   g.textAlign = 'center';
   g.fillStyle = '#12303e';
-  g.fillText(title, W / 2, 270);
+  g.fillText(title, W / 2, 215);
   const [c, q] = canvas(w, h);
   q.imageSmoothingQuality = 'high';
   q.drawImage(el, 0, 0, w, h);

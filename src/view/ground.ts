@@ -130,7 +130,10 @@ export class Ground {
     markings(g);
     ridges(g, rng, light);
     for (const s of ice.snow) patch(g, rng, light, s.x, s.y, s.a, s.b);
-    for (const b of ice.blocks) if (b.x === b.x2) patch(g, rng, light, b.x, b.y, b.r * 1.25, b.r * 1.1);
+    for (const b of ice.blocks) {
+      if (b.x === b.x2) patch(g, rng, light, b.x, b.y, b.r * 1.25, b.r * 1.1);
+      else for (const u of [0.04, 0.36, 0.7, 0.97]) patch(g, rng, light, b.x + (b.x2 - b.x) * u, b.y + (b.y2 - b.y) * u - 0.03, 0.2 + rng() * 0.12, 0.1 + rng() * 0.05);
+    }
 
     // Grain over everything, and no hard edge at the sides.
     screen();
@@ -242,10 +245,10 @@ function cracks(g: Ctx, rng: () => number): void {
 /** The swept sheet: a little smoother and lighter, with the long marks of a scraper. */
 function lane(g: Ctx, rng: () => number, light: Light): void {
   g.fillStyle = css(rgb(light.ice), 0.2);
-  g.fillRect(-HALF, -1.6, HALF * 2, BACK + 1.6);
+  g.fillRect(-HALF, Y0, HALF * 2, BACK - Y0);
   for (let i = 0; i < 130; i++) {
     const x = (rng() * 2 - 1) * HALF;
-    const y = -1.6 + rng() * (BACK - 1);
+    const y = -3 + rng() * (BACK + 0.4);
     const len = 0.6 + rng() * 2.6;
     g.beginPath();
     g.moveTo(x, y);
