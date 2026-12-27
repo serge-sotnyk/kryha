@@ -57,6 +57,8 @@ export class App implements Host {
   /** The open menus, the last one on the screen. */
   private path: { name: ScreenName; page: number }[] = [];
   private last = 0;
+  /** Faster than life: only for the browser checks (tools/e2e). */
+  rush = 1;
   private touch: boolean = matchMedia('(pointer: coarse)').matches;
   /** Own throws in this visit, for the lessons. */
   private made = 0;
@@ -196,8 +198,10 @@ export class App implements Host {
     this.panel.replaceChildren(build(name, this, page));
     this.root.dataset.screen = name;
     if (focus) (this.panel.querySelector<HTMLElement>('[data-default]') ?? this.panel.querySelector<HTMLElement>('[data-nav]'))?.focus({ preventScroll: true });
+    // The pond moves over into the free part of the screen, if there is one.
     const r = this.panel.firstElementChild!.getBoundingClientRect();
-    this.cover = r.height < innerHeight * 0.95 ? { left: 0, bottom: r.height / innerHeight } : { left: r.width / innerWidth, bottom: 0 };
+    const wide = r.width / innerWidth;
+    this.cover = r.height < innerHeight * 0.95 ? { left: 0, bottom: r.height / innerHeight } : { left: wide < 0.8 ? wide : 0, bottom: 0 };
     this.remember();
     this.refresh();
   }
@@ -601,9 +605,9 @@ export class App implements Host {
     this.quality.frame(dt, live && lane.phase === 'slide');
     if (live) {
       this.controls.frame(dt);
-      this.match?.frame(dt);
+      this.match?.frame(dt * this.rush);
       const before = this.practice?.report ?? null;
-      this.practice?.frame(dt);
+      this.practice?.frame(dt * this.rush);
       if (this.practice && this.practice.report !== before) {
         if (this.practice.report?.ok) this.sound.good();
         this.refresh();
@@ -615,6 +619,15 @@ export class App implements Host {
     this.sound.calm(!live || (lane.phase !== 'slide' && lane.phase !== 'kick'));
     this.scene.frame(dt, lane, this.extra(lane), !live && this.playing && this.match?.phase !== 'over');
     if (!this.counter.hidden) this.counter.textContent = `${Math.round(this.quality.fps)} · ${Math.round(this.quality.worst)} ms · ${this.scene.size}`;
+  }
+
+  /** Where the stone in play is on the page: for the browser checks. */
+  get stoneAt(): { x: number; y: number; r: number } | null {
+    const lane = this.lane;
+    if (!lane || lane.phase === 'idle' || lane.me.out) return null;
+    const p = this.scene.cam.project(lane.me.x, lane.me.y);
+    const q = this.canvas.width / innerWidth;
+    return { x: p.x / q, y: p.y / q, r: (p.k * 0.16) / q };
   }
 
   private inSnow(lane: Lane): boolean {

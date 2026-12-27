@@ -156,34 +156,59 @@ function ideas(s: State, team: Team, r: Rival, ice: Ice, rng: () => number): Pla
 const open = (t: Rest, stones: readonly Rest[]): boolean =>
   !stones.some((g) => g !== t && g.y < t.y - 0.4 && Math.abs(g.x - (t.x * g.y) / t.y) < 1.7 * R);
 
+/** What can be seen in a position, for one side: the count, the best stone, the rest of the house, the guards. */
+export function features(play: readonly Rest[], team: Team): number[] {
+  const { team: best, points, counting } = standing(play);
+  const mine = best === team;
+  const lead = counting[0];
+  const free = lead ? open(lead, play) : false;
+  const f = [1, best === null ? 0 : mine ? Math.min(points, 4) : 0, best === null || mine ? 0 : Math.min(points, 4), 0, 0, 0, 0, 0, 0, 0, 0];
+  if (lead) {
+    f[mine ? 3 : 4] = free ? 0 : 1;
+    f[mine ? 5 : 6] = 1 - distance(lead) / 2;
+  }
+  for (const o of play) {
+    const own = o.team === team;
+    if (inHouse(o)) f[own ? 7 : 8]! += 1 - distance(o) / 2 + (open(o, play) ? 0 : 0.5);
+    else if (Math.abs(o.x) < 1.1 && o.y < TEE) f[own ? 9 : 10]! += 1;
+  }
+  return f;
+}
+
+/**
+ * What every one of them is worth when the end is over, by the number of throws still to come. Measured, not invented
+ * (tools/weights.ts): the other side throws next, and who throws last matters.
+ */
+export const WEIGHTS: readonly (readonly number[])[] = [
+  [],
+  [-1.02, 0.16, -0.42, 0.18, 0.36, -0.64, 0.14, 0.37, -0.94, 0.08, 0.1],
+  [0.39, 0.62, -0.12, 0.08, 0.09, -0.42, 0.33, 0.12, -0.14, -0.04, -0.1],
+  [-1.03, 0.14, -0.26, 0.1, 0.09, -0.36, 0.26, 0.19, -0.62, 0.13, 0.09],
+  [0.52, 0.52, -0.09, 0.1, 0, -0.34, 0.33, 0.02, -0.1, -0.01, -0.1],
+  [-0.94, 0.11, -0.33, 0.04, 0.1, -0.46, 0.22, 0.22, -0.39, 0.13, 0.19],
+  [0.65, 0.41, -0.08, 0.08, -0.03, -0.5, 0.16, 0.09, -0.06, 0, -0.1],
+  [-0.79, -0.07, -0.04, 0.13, 0.1, 0.1, -0.28, 0, -0.29, 0.08, 0],
+];
+
 /** Points for `team` if the end stopped now, and what the stones promise for the throws still to come. */
 export function worth(stones: readonly Rest[], s: State, team: Team, r: Rival): number {
+  const play = inPlay(stones);
   if (s.phase !== 'end') {
-    const mine = inPlay(stones).find((o) => o.team === team);
+    const mine = play.find((o) => o.team === team);
     const d = mine ? distance(mine) : 6;
     const rival = s.draws[other(team)];
     return -d + (rival !== null && d < rival ? 1.5 : 0);
   }
-  const play = inPlay(stones);
   const left = THROWS * 2 - s.shot - 1;
-  const { team: best, points, counting } = standing(play);
-  const sign = best === null ? 0 : best === team ? 1 : -1;
-  let p = sign * points;
-  if (r.greedy && sign > 0) p = points ** 1.2 - (points === 1 && s.hammer === team ? 0.25 : 0);
+  const { team: best, points } = standing(play);
+  const greed = r.greedy && best === team ? points ** 1.2 - points - (points === 1 && s.hammer === team ? 0.25 : 0) : 0;
   if (left === 0) {
-    // The last throw of the next end is worth about half a point.
+    // The last throw of the next end is worth about a quarter of a point.
     const next = best === null ? s.hammer : other(best);
-    return p + (next === team ? 0.28 : -0.28);
+    return (best === null ? 0 : best === team ? points : -points) + greed + (next === team ? 0.28 : -0.28);
   }
-  let v = p * (1 - 0.085 * left);
-  for (const o of play) {
-    const k = o.team === team ? 1 : -1;
-    if (inHouse(o)) v += k * (0.3 * (1 - distance(o) / 2) + (open(o, play) ? 0 : 0.14)) * Math.min(1, 0.45 + left * 0.1);
-    else if (Math.abs(o.x) < 0.9 && o.y > HOG + 0.3) v += k * 0.05;
-  }
-  const lead = counting[0];
-  if (lead) v += sign * (open(lead, play) ? -0.12 : 0.3) * Math.min(1, left / 3);
-  return v;
+  const w = WEIGHTS[left]!;
+  return features(play, team).reduce((sum, f, i) => sum + f * w[i]!, greed * (1 - 0.085 * left));
 }
 
 // ---- The brush ----

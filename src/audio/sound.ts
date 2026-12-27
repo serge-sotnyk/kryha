@@ -4,6 +4,7 @@
 // page is hidden.
 
 import { createRng } from '../core/rng.ts';
+import { Music } from './music.ts';
 
 export interface SoundSetting { on: boolean; volume: number }
 export const VOLUMES = 5;
@@ -12,6 +13,9 @@ export const VOLUMES = 5;
 const loudness = (s: SoundSetting): number => (s.on ? (s.volume / VOLUMES) ** 1.6 : 0);
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
 
+/** The music stays under everything else. */
+const MUSIC = 0.5;
+
 interface Loop { filter: BiquadFilterNode; gain: GainNode }
 
 export class Sound {
@@ -19,6 +23,7 @@ export class Sound {
   effects: GainNode | null = null;
   private setting: SoundSetting = { on: true, volume: 4 };
   private tune: SoundSetting = { on: true, volume: 3 };
+  private music: Music | null = null;
   private hum: Loop | null = null;
   private rustle: Loop | null = null;
   private grit: Loop | null = null;
@@ -35,6 +40,7 @@ export class Sound {
   configure(effects: SoundSetting, music: SoundSetting): void {
     this.setting = effects;
     this.tune = music;
+    if (this.music) this.music.volume = loudness(music) * MUSIC;
     if (this.ctx && this.effects) this.effects.gain.setTargetAtTime(loudness(effects), this.ctx.currentTime, 0.03);
   }
 
@@ -177,8 +183,13 @@ export class Sound {
 
   /** The music plays only while nothing slides. */
   calm(still: boolean): void {
-    void still;
-    void this.tune;
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (!this.tune.on) {
+      this.music?.frame(false);
+      return;
+    }
+    this.music ??= new Music(this.ctx, loudness(this.tune) * MUSIC);
+    this.music.frame(still);
   }
 
   ui(kind: 'move' | 'press' | 'back'): void {

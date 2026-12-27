@@ -28,11 +28,11 @@ export interface Rival {
 
 export const RIVALS: readonly Rival[] = [
   { id: 'tymko', aim: 0.37, length: 1.5, knows: 0, learns: 0.1, brush: 'never', eye: 1, likes: { hit: 0.5, draw: 0.1 }, power: [28, 33, 38], whim: 0.25 },
-  { id: 'olia', aim: 0.31, length: 1.27, knows: 0.2, learns: 0.08, brush: 'always', eye: 0.8, likes: { draw: 0, hide: 0.2, hit: -0.5 }, power: [28], whim: 0.15 },
+  { id: 'olia', aim: 0.31, length: 1.27, knows: 0.2, learns: 0.08, brush: 'always', eye: 0.8, likes: { draw: 0, hide: 0.2, hit: -0.5 }, power: [28], whim: 0.4 },
   { id: 'panas', aim: 0.23, length: 0.95, knows: 0.2, learns: 0.1, brush: 'careful', eye: 1.6, likes: { draw: 0, hide: 0.35, guard: 0.3, hit: -0.4 }, power: [26], whim: 0.45 },
-  { id: 'hnat', aim: 0.17, length: 0.71, knows: 0.3, learns: 0.1, brush: 'careful', eye: 1, likes: { hit: 0.8, draw: 0 }, power: [27, 31], whim: 0.32 },
+  { id: 'hnat', aim: 0.17, length: 0.71, knows: 0.3, learns: 0.1, brush: 'careful', eye: 0.9, likes: { hit: 0.8, draw: 0 }, power: [27, 31], whim: 0.28 },
   { id: 'motria', aim: 0.13, length: 0.53, knows: 0.6, learns: 0.1, brush: 'slanted', eye: 0.5, likes: { draw: 0, hide: 0.35, guard: 0, hit: -0.1, raise: 0 }, power: [25, 28], whim: 0.2 },
-  { id: 'lukash', aim: 0.09, length: 0.39, knows: 0.7, learns: 0.1, brush: 'careful', eye: 0.22, likes: { draw: 0.1, hide: 0.2, guard: 0.1, hit: 0, raise: 0.1 }, power: [25, 29], whim: 0.08, greedy: true },
-  { id: 'sofiia', aim: 0.07, length: 0.29, knows: 0.8, learns: 0.1, brush: 'careful', eye: 0.16, likes: { draw: 0, hide: 0, guard: 0, hit: 0, raise: 0.05, bounce: 0.15 }, power: [24, 28, 33], whim: 0.04 },
-  { id: 'ovsii', aim: 0.05, length: 0.22, knows: 1, learns: 0, brush: 'careful', eye: 0.12, likes: { draw: 0, hide: 0, guard: 0, hit: 0, raise: 0, bounce: 0 }, power: [23.5, 27, 32], whim: 0.02 },
+  { id: 'lukash', aim: 0.11, length: 0.46, knows: 0.7, learns: 0.1, brush: 'careful', eye: 0.22, likes: { draw: 0.1, hide: 0.2, guard: 0.1, hit: 0, raise: 0.1 }, power: [25, 29], whim: 0.08, greedy: true },
+  { id: 'sofiia', aim: 0.075, length: 0.31, knows: 0.8, learns: 0.1, brush: 'careful', eye: 0.16, likes: { draw: 0, hide: 0, guard: 0, hit: 0, raise: 0.05, bounce: 0.15 }, power: [24, 28, 33], whim: 0.06 },
+  { id: 'ovsii', aim: 0.045, length: 0.19, knows: 1, learns: 0, brush: 'careful', eye: 0.08, likes: { draw: 0, hide: 0, guard: 0, hit: 0, raise: 0, bounce: 0 }, power: [23.5, 27, 32], whim: 0.01 },
 ];
