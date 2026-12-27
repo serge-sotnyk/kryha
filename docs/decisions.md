@@ -85,9 +85,23 @@ should win 60–78%.
   copies are used far away, otherwise thin lines glitter.
 - The sky with the far shore is one picture, reeds are seven pictures, a stone's body is an atlas for 20 heights of the
   eye. Live paths are only the handles, the broom, the brush, the band, the trace and the spin arrow.
-- The picture has at most 2.4 million pixels, 1280×720 on a TV, and the browser stretches it. If a throw runs slower than
-  46 frames a second, the next one is drawn with fewer pixels (`src/view/quality.ts`); the choice is remembered, and anything but a TV tries one step better at the next start. Texts are
-  ordinary HTML over it and stay sharp.
+- The picture has at most 2.4 million pixels, 1280×720 on a TV, and the browser stretches it. Texts are ordinary HTML over
+  it and stay sharp.
+- **An even step comes before many frames** (the owner, at the TV: "a steady 30 looks better than a ragged 50"). The task
+  asked for 45 frames a second; the first version made the picture smaller to get there, and on the owner's TV that gave
+  40–48 frames, now one beat of the screen long and now two. So `src/view/quality.ts` counts late frames, not frames. A TV
+  that is uneven at 60 goes over to an even 30 with the same picture, in the menu, before the first throw; only if that
+  is uneven too the picture gets smaller, after a throw. A phone or a computer gives up pixels first. The choice is
+  remembered; anything but a TV tries one step better at the next start.
+- Measured on the owner's TV (Xiaomi MiTV-MSSP1, Android 9, Mali-470, WebView 138) while a stone slides and is brushed:
+  1280×720 on a clear pond, 95% of the frames exactly two beats apart; with snowfall and drifts 70–91%; 1024×576 with the
+  same snowfall, 99%. The graphics chip is what holds it: its thread is busy 98% of the time and works a third of it. No
+  single part of the picture is to blame: without the ground, the sky, the reeds, the map or the snow it is as slow, and
+  `ImageBitmap` instead of canvases or rows of three lines win next to nothing.
+- To measure again: `adb reverse tcp:5199 tcp:5199`, `npx vite preview --port 5199`, open the page with `?tv=1` in the
+  TV's WebView shell (`org.chromium.webview_shell`), which can be reached by the developer tools. When the frames were
+  really shown: `dumpsys SurfaceFlinger --latency '<layer>'`. The shell drops colours like `#fbfbf8ed`, so the hint and the
+  score have no background in it; in the app they have.
 
 ## Words, sound, what brings one back
 
@@ -123,8 +137,7 @@ should win 60–78%.
 
 ## What only the owner can check
 
-- **The speed on the TV**: at least 45 frames a second while a stone slides ("Frames per second" in the settings). If it is
-  slower, the picture gets fewer pixels by itself; if that is not enough, see "Drawing fast".
+- How the even 30 frames a second look on the TV; the numbers are in "Drawing fast".
 - The feel of a throw with a finger on a real phone and with the real remote: are the steps of a held arrow right?
 - The sounds and the music by ear: the hum against the hits, and whether the music is a pleasure or a nuisance.
 - The length of a match with a living person (the estimate is 8–9 minutes for four ends).

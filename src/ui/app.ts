@@ -632,6 +632,7 @@ export class App implements Host {
 
   private loop(t: number): void {
     requestAnimationFrame((n) => this.loop(n));
+    if (this.quality.rests(t - this.last)) return;
     const dt = Math.max(0.001, Math.min(0.25, (t - this.last) / 1000));
     this.last = t;
     const lane = this.lane ?? this.idle;
