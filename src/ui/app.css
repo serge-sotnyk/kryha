@@ -85,6 +85,14 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 .foot { display: flex; flex-wrap: wrap; gap: 0.6em; align-items: center; }
 .body { display: flex; flex-direction: column; gap: 0.6em; }
 
+/* The language and the sound: in the corner over the pond, or in the line of the title. */
+.quick { display: flex; gap: 0.5em; }
+.home .quick, .first .quick { position: fixed; z-index: 1; top: calc(var(--pad) + env(safe-area-inset-top)); right: calc(var(--pad) + env(safe-area-inset-right)); }
+.quick .button { padding: 0.4em 1em; }
+.quick .speaker { width: 2.9em; padding: 0; }
+.speaker span { display: block; width: 1.6em; height: 1.6em; }
+.speaker svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; }
 .home header { display: flex; flex-direction: column; gap: 0.7em; }
 .object { flex: none; width: 2.9em; height: 2.9em; display: block; }
 .emblem { width: 100%; height: 100%; display: block; }
@@ -153,6 +161,8 @@ blockquote p { flex: 1; }
 [data-kind='tall'] .cards { gap: 0.2em; }
 [data-kind='tall'] .rules { flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
 [data-kind='tall'] .rules .body { flex: none; width: 100%; max-width: 30em; }
+
+[data-kind='tall'] .home .quick, [data-kind='tall'] .first .quick, [data-kind='low'] .home .quick, [data-kind='low'] .first .quick { flex-direction: column; align-items: flex-end; }
 
 /* Low screens and televisions: two columns instead of a long list. */
 [data-kind='low'] .home, .tv .home { width: calc(32em + var(--pad) * 2); }

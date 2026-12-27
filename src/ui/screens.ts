@@ -14,6 +14,7 @@ import { applyUpdate, canInstall, fullscreenAvailable, install, packaged, televi
 import { h } from './dom.ts';
 import { emblem } from './emblems.ts';
 import { figure } from './figures.ts';
+import { icon } from './hud.ts';
 import type { Language, Strings } from './i18n.ts';
 import type { Layout } from './layout.ts';
 import { mark } from './score.ts';
@@ -34,6 +35,8 @@ export interface Host {
   /** Names of the two sides. */
   names(r: MatchRecord): [string, string];
   change(patch: Partial<Settings>): void;
+  /** All the sound off or on. */
+  mute(): void;
   open(name: ScreenName, page?: number): void;
   back(): void;
   up(): void;
@@ -55,6 +58,22 @@ function item(label: string, run: () => void, sub = '', first = false): HTMLButt
 const head = (title: string): HTMLElement => h('h2', null, title);
 const foot = (...children: HTMLElement[]): HTMLElement => h('div.foot', null, ...children);
 const backButton = (o: Host): HTMLElement => button(o.t.back, () => o.back());
+
+/** The other language, in its own words, and all the sound: at hand from the first screen, without the settings. */
+function quick(o: Host): HTMLElement {
+  const { t, settings: s } = o;
+  const other = o.language === 'uk' ? 'en' : 'uk';
+  const language = button(t.languages[other], () => o.change({ language: other }));
+  language.lang = other;
+  const on = s.effects.on || s.music.on;
+  const speaker = h('span');
+  speaker.innerHTML = icon(`<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/>${on ? '<path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}`);
+  const sound = button(speaker, () => o.mute(), 'speaker');
+  const label = on ? t.soundOff : t.soundOn;
+  sound.setAttribute('aria-label', label);
+  sound.title = `${label} (M)`;
+  return h('div.quick', null, language, sound);
+}
 
 const picture = (id: (typeof RIVALS)[number]['id']): HTMLElement => {
   const el = h('span.object');
@@ -87,12 +106,12 @@ const SCREENS: Record<ScreenName, (o: Host, page: number) => HTMLElement> = {
       item(t.notebook, () => o.open('notebook')),
       item(t.settings, () => o.open('settings')),
     );
-    return h('div.sheet.home', null, h('header', null, h('h1', null, t.title), h('p.tagline', null, t.tagline)), h('nav.items', null, ...items));
+    return h('div.sheet.home', null, quick(o), h('header', null, h('h1', null, t.title), h('p.tagline', null, t.tagline)), h('nav.items', null, ...items));
   },
 
   first(o) {
     const { t } = o;
-    return h('div.sheet.first', null, h('h1', null, t.title), h('div.body', null, head(t.first.title), h('p', null, t.first.text)),
+    return h('div.sheet.first', null, quick(o), h('h1', null, t.title), h('div.body', null, head(t.first.title), h('p', null, t.first.text)),
       h('nav.items', null, item(t.first.learn, () => o.open('rules'), '', true), item(t.first.skip, () => o.open('home'))));
   },
 
@@ -160,7 +179,7 @@ const SCREENS: Record<ScreenName, (o: Host, page: number) => HTMLElement> = {
 
   pause(o) {
     const { t, match } = o;
-    return h('div.sheet.pause', null, head(t.pause), match ? h('p.about', null, match.record.day ? t.daily : t.pondNumber(match.record.seed)) : null,
+    return h('div.sheet.pause', null, h('div.top', null, head(t.pause), quick(o)), match ? h('p.about', null, match.record.day ? t.daily : t.pondNumber(match.record.seed)) : null,
       h('nav.items', null, item(t.goOn, () => o.back(), '', true), item(t.rules, () => o.open('rules')), item(t.settings, () => o.open('settings')), item(t.home, () => o.leave())));
   },
 

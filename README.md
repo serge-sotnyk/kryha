@@ -25,7 +25,7 @@ about ten minutes, a short one about five.
 | Keyboard | `←` `→` broom, `↑` `↓` strength, with `Shift` finer; `Q` `W` `E` spin; `Enter` throws | hold `↑` or the space bar; `←` `→` to steer |
 | TV remote | `←` `→` spin, OK, then the arrows for the broom and the strength, OK throws | hold `↑` or OK; `←` `→` to steer |
 
-`Esc` or Back opens the menu, `M` turns the sound off. Hold a button while a rival's stone slides to see it twice as
+`Esc` or Back opens the menu, `M` turns the sound off; the language and the sound also have buttons in the main menu. Hold a button while a rival's stone slides to see it twice as
 fast.
 
 ## Development

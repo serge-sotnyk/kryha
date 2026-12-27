@@ -100,6 +100,9 @@ export function navigate(root: HTMLElement, key: string): 'moved' | 'pressed' | 
   const [x, y] = mid(here);
   let best: HTMLElement | null = null;
   let least = Infinity;
+  /** To the side, but not in the same line: only when there is nothing in it. */
+  let askew: HTMLElement | null = null;
+  let leastAskew = Infinity;
   for (const el of items) {
     if (el === here) continue;
     const r = el.getBoundingClientRect();
@@ -109,11 +112,14 @@ export function navigate(root: HTMLElement, key: string): 'moved' | 'pressed' | 
     if (!clear || along <= 0) continue;
     // Overlapping in the other direction counts as "straight ahead".
     const aside = flat ? Math.max(0, r.top - box.bottom, box.top - r.bottom, Math.abs(ey - y) - (r.height + box.height) / 2) : Math.max(0, r.left - box.right, box.left - r.right);
-    if (flat && aside > 0) continue;
+    if (flat && aside > 0) {
+      if (along + aside * 3 < leastAskew) [askew, leastAskew] = [el, along + aside * 3];
+      continue;
+    }
     const far = along + aside * 3 + (flat ? 0 : Math.abs(ex - x) * 0.2);
     if (far < least) [best, least] = [el, far];
   }
-  if (!best && !flat) best = dir > 0 ? items[0]! : items[items.length - 1]!; // around the end
+  if (!best) best = flat ? askew : dir > 0 ? items[0]! : items[items.length - 1]!; // around the end
   best?.focus();
   return 'moved';
 }

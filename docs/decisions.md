@@ -97,6 +97,10 @@ should win 60–78%.
 - To come back for: the notebook (matches against every neighbour, the pond of the day) and the replay of the throw that
   decided, both chosen by the owner. The throw that decided is the one
   that brought its side the most points in the count at that moment, or the winning extra stone.
+- The language and all the sound are on the very first screen, in the main menu and in the menu of a match, not only in the
+  settings: whoever gets the wrong language must be able to change it without reading it. So the button carries the name of
+  the other language in that language. The sound button (and `M`) brings back what was on before: music that was off stays
+  off.
 - Rivals say a line now and then, not at every throw and never the same twice running, about what the throw was meant for.
 - Music: short made-up phrases on a plucked string, in D Dorian, with long silences. It fades out in a tenth of a second
   when a stone starts and comes back a second or more after it stops.

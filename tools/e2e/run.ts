@@ -312,6 +312,16 @@ const scenarios: Scenario[] = [
     // The first visit, with a TV remote only: arrows, OK and Back.
     await g.shot('first');
     g.check((await g.screen()) === 'first', 'the first visit is not greeted');
+    // The language and the sound are at hand at once: to the side of the menu, and back.
+    await g.keys('ArrowRight');
+    g.check((await g.focused()) === 'English', `an arrow to the side leads to "${await g.focused()}", not to the language`);
+    await g.keys('Enter');
+    g.check((await g.focused()) === 'Українська' && (await g.page.locator('.item:has-text("Show me how")').count()) === 1, 'the first screen does not change the language');
+    await g.keys('Enter', 'ArrowRight', 'Enter');
+    g.check(!(await g.state()).sound, 'the first screen does not switch the sound off');
+    await g.keys('Enter', 'ArrowLeft', 'ArrowLeft');
+    g.check((await g.state()).sound, 'the first screen does not switch the sound on again');
+    g.check((await g.focused()) === 'Показати, як грати', `an arrow back leads to "${await g.focused()}"`);
     await g.keys('ArrowDown', 'Enter');
     g.check((await g.screen()) === 'home', 'one press must be enough to decline the lesson');
     await g.keys('Enter');
@@ -464,6 +474,33 @@ const scenarios: Scenario[] = [
     g.check(await g.page.evaluate(() => Object.keys(localStorage).every((k) => k.startsWith('kryha'))), 'something in the storage does not begin with kryha');
   }],
 
+  ['quick', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'en-US' }, async (g) => {
+    const { page } = g;
+    const on = (): Promise<string> => page.evaluate(() => [window.kryha.settings.effects.on, window.kryha.settings.music.on].join());
+    // An English browser, a Ukrainian person: one tap on the first screen, and it stays so.
+    g.check((await page.locator('.item:has-text("Show me how")').count()) === 1, 'an English browser is not greeted in English');
+    await page.tap('.quick .button:has-text("Українська")');
+    await g.fits('the first visit');
+    await g.shot('first');
+    await page.reload();
+    await page.waitForSelector('.item:has-text("Показати")');
+    // The music that was off stays off when the sound comes back.
+    await page.evaluate(() => window.kryha.change({ music: { on: false, volume: 2 } }));
+    await page.tap('.speaker');
+    g.check((await on()) === 'false,false', `one tap leaves the sound: ${await on()}`);
+    await page.reload();
+    await page.waitForSelector('.speaker');
+    await g.shot('muted');
+    await page.tap('.speaker');
+    g.check((await on()) === 'true,false', `the sound comes back in another way: ${await on()}`);
+    // And in the middle of a game.
+    await page.evaluate(() => window.kryha.exercise(0));
+    await page.tap('.menu');
+    await page.tap('.speaker');
+    g.check((await g.screen()) === 'pause' && (await on()) === 'false,false', 'no way to switch the sound off in the menu of a game');
+    await g.shot('pause');
+  }],
+
   ['odd', { viewport: { width: 844, height: 390 }, settings: known }, async (g) => {
     const { page } = g;
     const ticks = (): Promise<number> => page.evaluate(() => (window.kryha.practice ?? window.kryha.match)!.lane.slide?.ticks ?? -1);
@@ -556,7 +593,7 @@ async function menus(g: Game): Promise<void> {
     await g.page.evaluate((n) => window.kryha.open(n), name);
     await g.wait(60);
     await g.fits(name);
-    if (name !== 'first') await g.shot(name);
+    await g.shot(name);
   }
   for (let i = 0; i < 5; i++) {
     await g.page.evaluate((n) => window.kryha.open('rules', n), i);
@@ -583,6 +620,7 @@ async function menus(g: Game): Promise<void> {
   for (const l of long) g.problems.push(`too long for the hint: ${l}`);
   await g.page.evaluate(() => window.kryha.open('pause'));
   await g.fits('pause');
+  await g.shot('pause');
   await g.page.evaluate(() => window.kryha.back());
   await quickly(g);
   await g.wait(700);

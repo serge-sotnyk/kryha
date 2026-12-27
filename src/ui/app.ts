@@ -154,9 +154,7 @@ export class App implements Host {
     const k = keyOf(e);
     if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') return e.repeat || this.escape();
     if (k === 'KeyM' && !e.repeat) {
-      const on = !(this.settings.effects.on || this.settings.music.on);
-      this.change({ effects: { ...this.settings.effects, on }, music: { ...this.settings.music, on } });
-      this.reopen('settings');
+      this.mute();
       return true;
     }
     if (!this.free) {
@@ -271,11 +269,25 @@ export class App implements Host {
     if (patch.language !== undefined && patch.language !== before.language) {
       this.line = { at: -9, text: '' };
       this.resize();
-      // The menu speaks the new language, with the focus where it was.
-      const at = [...this.panel.querySelectorAll('[data-nav]')].indexOf(document.activeElement as HTMLElement);
-      this.show(false);
-      this.panel.querySelectorAll<HTMLElement>('[data-nav]')[at]?.focus();
+      this.renew();
     }
+  }
+
+  /** All the sound off, and then on again as it was. */
+  mute(): void {
+    const { effects, music, heard } = this.settings;
+    const loud = effects.on || music.on;
+    const [e, m] = loud ? [false, false] : heard;
+    this.change({ effects: { ...effects, on: e }, music: { ...music, on: m }, heard: loud ? [effects.on, music.on] : heard });
+    this.renew();
+  }
+
+  /** The menu on the screen, if any, with the new settings and the focus where it was. */
+  private renew(): void {
+    if (this.free) return;
+    const at = [...this.panel.querySelectorAll('[data-nav]')].indexOf(document.activeElement as HTMLElement);
+    this.show(false);
+    this.panel.querySelectorAll<HTMLElement>('[data-nav]')[at]?.focus({ preventScroll: true });
   }
 
   private apply(): void {
