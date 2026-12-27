@@ -16,6 +16,8 @@ export interface Layout {
   message: Box;
   spin: Box;
   menu: Box;
+  /** The music on and off, beside the menu; a TV has neither. */
+  music: Box;
 }
 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
@@ -36,19 +38,21 @@ export function computeLayout(w: number, h: number, tv: boolean, safe: Insets = 
   const spin: Box = { x: l, y: Math.round(b - button), w: Math.round(button * 3 + 8), h: Math.round(button) };
   const menu: Box = { x: Math.round(r - button), y: spin.y, w: Math.round(button), h: Math.round(button) };
 
+  const music: Box = tv ? { ...menu, w: 0 } : { ...menu, x: menu.x - menu.w - 4 };
+
   const lines = text * 1.36 * 3 + text * 1.2;
   let message: Box;
   if (kind === 'tall') message = { x: l, y: Math.round(spin.y - 8 - lines), w: r - l, h: Math.round(lines) };
   else {
-    const free = menu.x - (spin.x + spin.w) - 2 * pad;
+    const free = music.x - (spin.x + spin.w) - 2 * pad;
     const mw = Math.min(free, text * 34);
     // In the middle under the stone, unless the buttons are in the way.
-    const mx = clamp(w / 2 - mw / 2, spin.x + spin.w + pad, menu.x - pad - mw);
+    const mx = clamp(w / 2 - mw / 2, spin.x + spin.w + pad, music.x - pad - mw);
     message = { x: Math.round(mx), y: Math.round(b - lines), w: Math.round(mw), h: Math.round(lines) };
   }
 
   const top = score.y + score.h + (kind === 'low' ? 8 : 14);
   const under = kind === 'tall' ? message.y - 60 : spin.y - 14;
   const gauge: Box = { x: l, y: Math.round(top), w: Math.round(text * 7.4), h: Math.round(clamp(under - top, 90, kind === 'low' ? 160 : h * 0.34)) };
-  return { kind, text, pad, score, inset, gauge, message, spin, menu };
+  return { kind, text, pad, score, inset, gauge, message, spin, menu, music };
 }

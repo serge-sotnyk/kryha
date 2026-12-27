@@ -7,6 +7,9 @@ dist/
 .env
 .env.*
 
+# What the owner thinks of the melodies (npm run music)
+.music/
+
 # Screenshots and traces of the browser checks (npm run e2e)
 .e2e/
 

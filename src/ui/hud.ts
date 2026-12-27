@@ -4,6 +4,7 @@
 import type { Rot } from '../core/physics.ts';
 import { h, place } from './dom.ts';
 import type { Strings } from './i18n.ts';
+import { icon, note } from './icons.ts';
 import type { Layout } from './layout.ts';
 
 export interface Action { label: string; run: () => void; main?: boolean }
@@ -17,7 +18,6 @@ const ARROWS = [
   '<path d="M12 20V5"/><path d="M7 9.6L12 4.6l5 5"/>',
   '<path d="M5.4 15.6A7.4 7.4 0 1 1 19 12.6"/><path d="M22.1 9.6L19 13.2l-3.6-3"/>',
 ];
-export const icon = (paths: string): string => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 
 export class Hud {
   readonly root = h('div.hud');
@@ -25,10 +25,11 @@ export class Hud {
   private readonly spins: HTMLButtonElement[];
   private readonly spin = h('div.spins', { role: 'group' });
   private readonly menu: HTMLButtonElement;
+  private readonly music: HTMLButtonElement;
   readonly actions = h('div.actions');
   private now = '';
 
-  constructor(on: { spin: (r: Rot) => void; menu: () => void }) {
+  constructor(on: { spin: (r: Rot) => void; menu: () => void; music: () => void }) {
     this.spins = ARROWS.map((a, i) => {
       const b = h('button.round', { type: 'button', tabindex: -1, onclick: () => on.spin((i - 1) as Rot) });
       b.innerHTML = icon(a);
@@ -37,7 +38,8 @@ export class Hud {
     this.spin.append(...this.spins);
     this.menu = h('button.round.menu', { type: 'button', tabindex: -1, onclick: on.menu });
     this.menu.innerHTML = icon('<path d="M5 7.5h14M5 12h14M5 16.5h14"/>');
-    this.root.append(this.note, this.spin, this.menu, this.actions);
+    this.music = h('button.round.music', { type: 'button', tabindex: -1, onclick: on.music });
+    this.root.append(this.note, this.spin, this.music, this.menu, this.actions);
   }
 
   setText(t: Strings): void {
@@ -48,11 +50,18 @@ export class Hud {
     this.menu.setAttribute('aria-label', t.menu);
   }
 
+  setMusic(on: boolean, t: Strings): void {
+    this.music.innerHTML = note(on);
+    this.music.setAttribute('aria-label', on ? t.musicOff : t.musicOn);
+    this.music.title = on ? `${t.musicOff} (M)` : t.musicOn;
+  }
+
   layout(l: Layout): void {
     const wrap = { ...l.message };
     place(this.note, wrap);
     place(this.spin, l.spin);
     place(this.menu, l.menu);
+    place(this.music, l.music);
     // The buttons after a throw take the place of the spin buttons.
     if (l.kind === 'tall') place(this.actions, { ...l.spin, w: l.menu.x - l.spin.x - 8 });
     else place(this.actions, { x: l.message.x, y: l.spin.y, w: l.message.w, h: l.spin.h });

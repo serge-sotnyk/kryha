@@ -46,6 +46,9 @@ export class App implements Host {
   private readonly panel = h('div.panel', { hidden: true });
   private readonly counter = h('div.fps', { hidden: true });
   private readonly probe = h('div.insets');
+  /** A word about what a key has just changed. */
+  private readonly toast = h('div.toast', { role: 'status', hidden: true });
+  private toasting = 0;
   readonly scene = new Scene(this.canvas);
   private readonly sound = new Sound();
   private readonly quality = new Quality(television);
@@ -74,7 +77,7 @@ export class App implements Host {
   private inside = false;
 
   constructor(private readonly root: HTMLElement) {
-    this.hud = new Hud({ spin: (r) => this.controls.spin(r), menu: () => this.open('pause') });
+    this.hud = new Hud({ spin: (r) => this.controls.spin(r), menu: () => this.open('pause'), music: () => this.change({ music: { ...this.settings.music, on: !this.settings.music.on } }) });
     this.controls = new Controls(this.canvas, {
       lane: () => this.lane,
       mayAim: () => this.free && (this.practice !== null || this.match?.phase === 'aim'),
@@ -92,7 +95,7 @@ export class App implements Host {
     }, television);
     // Nothing has its place yet: until the start only the colour of the page is seen. A TV takes a second or two.
     root.hidden = true;
-    root.append(this.canvas, this.score.root, this.hud.root, this.panel, this.counter, this.probe);
+    root.append(this.canvas, this.score.root, this.hud.root, this.panel, this.counter, this.toast, this.probe);
     root.classList.toggle('tv', television);
     this.listen();
     startApp(() => this.reopen('settings'));
@@ -157,7 +160,7 @@ export class App implements Host {
     const k = keyOf(e);
     if (k === 'Escape' || k === 'GoBack' || k === 'BrowserBack') return e.repeat || this.escape();
     if (k === 'KeyM' && !e.repeat) {
-      this.mute();
+      this.quieter();
       return true;
     }
     if (!this.free) {
@@ -186,6 +189,8 @@ export class App implements Host {
   open(name: ScreenName, page = 0): void {
     const greeted = this.path[0]?.name === 'first' && name !== 'first';
     if (name === 'home' || name === 'first' || name === 'pause' || name === 'result') this.path = [];
+    // From the rules on to the exercises: "Back" from there leads to the menu, not into the rules again.
+    if (name === 'exercises' && this.path[this.path.length - 1]?.name === 'rules') this.path.pop();
     const top = this.path[this.path.length - 1];
     if (top?.name === name) top.page = page;
     else this.path.push({ name, page });
@@ -221,20 +226,13 @@ export class App implements Host {
     if (!this.free && this.path[this.path.length - 1]?.name === name) this.show();
   }
 
-  /** Out of a menu of several pages at once. */
-  up(): void {
-    this.path[this.path.length - 1]!.page = 0;
-    this.back();
-  }
-
   back(): void {
     if (this.free) {
       this.escape();
       return;
     }
     const top = this.path[this.path.length - 1]!;
-    if (top.name === 'rules' && top.page > 0) top.page--;
-    else if (this.path.length > 1) this.path.pop();
+    if (this.path.length > 1) this.path.pop();
     else {
       if (top.name === 'result') this.leave();
       else if (this.playing) this.close();
@@ -273,17 +271,21 @@ export class App implements Host {
     if (patch.language !== undefined && patch.language !== before.language) {
       this.line = { at: -9, text: '' };
       this.resize();
-      this.renew();
     }
+    // The settings show their own changes; any other menu is built anew.
+    if (patch.language || ((patch.music || patch.effects) && this.path[this.path.length - 1]?.name !== 'settings')) this.renew();
   }
 
-  /** All the sound off, and then on again as it was. */
-  mute(): void {
-    const { effects, music, heard } = this.settings;
-    const loud = effects.on || music.on;
-    const [e, m] = loud ? [false, false] : heard;
-    this.change({ effects: { ...effects, on: e }, music: { ...music, on: m }, heard: loud ? [effects.on, music.on] : heard });
-    this.renew();
+  /** The key M: the music off, then the sounds too, then everything again. */
+  private quieter(): void {
+    const { effects, music } = this.settings;
+    const all = !music.on && !effects.on;
+    this.change(all ? { effects: { ...effects, on: true }, music: { ...music, on: true } } : music.on ? { music: { ...music, on: false } } : { effects: { ...effects, on: false } });
+    if (this.path[this.path.length - 1]?.name === 'settings') this.renew();
+    this.toast.textContent = all ? this.t.allSound : this.settings.effects.on ? this.t.noMusic : this.t.silence;
+    this.toast.hidden = false;
+    clearTimeout(this.toasting);
+    this.toasting = window.setTimeout(() => (this.toast.hidden = true), 1600);
   }
 
   /** The menu on the screen, if any, with the new settings and the focus where it was. */
@@ -301,6 +303,7 @@ export class App implements Host {
     document.documentElement.lang = this.language;
     document.title = this.t.title;
     this.hud.setText(this.t);
+    this.hud.setMusic(s.music.on, this.t);
     this.sound.configure(s.effects, s.music);
     this.counter.hidden = !s.fps && new URLSearchParams(location.search).get('fps') !== '1';
   }

@@ -114,13 +114,21 @@ should win 60–78%.
 - To come back for: the notebook (matches against every neighbour, the pond of the day) and the replay of the throw that
   decided, both chosen by the owner. The throw that decided is the one
   that brought its side the most points in the count at that moment, or the winning extra stone.
-- The language and all the sound are on the very first screen, in the main menu and in the menu of a match, not only in the
+- The language, the music and the sounds are on the very first screen, in the main menu and in the menu of a match, not only in the
   settings: whoever gets the wrong language must be able to change it without reading it. So the button carries the name of
-  the other language in that language. The sound button (and `M`) brings back what was on before: music that was off stays
-  off.
+  the other language in that language. The music and the sounds are switched apart, for the owner likes the sounds and gets
+  tired of the music; the note is also over the ice, beside the menu button. A TV has no buttons there: Back, then the
+  note. `M` walks through three states: no music, silence, everything.
+- Back leaves the rules at once from any page, and the exercises that one came to from the rules lead to the menu too. A
+  way back page by page made the owner press Esc five times; "Previous" is there for that.
 - Rivals say a line now and then, not at every throw and never the same twice running, about what the throw was meant for.
-- Music: short made-up phrases on a plucked string, in D Dorian, with long silences. It fades out in a tenth of a second
-  when a stone starts and comes back a second or more after it stops.
+- Music: `src/audio/tunes.ts` has nine melodies of our own, some written down and some made up on the spot, for four
+  computed instruments (`voices.ts`). The first one, "evening", is authentic but sad when it goes on for long. The game
+  plays by turns only those in `CHOSEN`, the ones the owner has heard and approved; an agent cannot hear them. `npm run
+  music` opens the stand where they are listened to and marked, with the tempo; the marks are in `.music/marks.json`.
+- The music fades out in a tenth of a second when a stone starts and comes back a second or more after it stops, from the
+  phrase where it was cut: between two throws there is time for one or two phrases, so a melody is a row of short ones.
+- `level` in a melody makes them equally loud: measured in a rendering with the bass taken down below 400 Hz.
 
 ## Checks in the browser
 

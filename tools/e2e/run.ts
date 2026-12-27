@@ -280,9 +280,13 @@ const scenarios: Scenario[] = [
         g.check((await g.state()).rot === 0, 'W does not work in the Ukrainian layout');
         await press('у', '');
         g.check((await g.state()).rot === 1, 'E does not work without the code of the key');
-        await press('ь', 'KeyM');
-        g.check(!(await g.state()).sound, 'M does not mute');
-        await press('ь', 'KeyM');
+        // M: the music off, then the sounds too, then everything again.
+        const heard = async (): Promise<string> => {
+          await press('ь', 'KeyM');
+          return g.page.evaluate(() => [window.kryha.settings.effects.on, window.kryha.settings.music.on].join());
+        };
+        const steps = [await heard(), await heard(), await heard()].join(' ');
+        g.check(steps === 'true,false false,false true,true', `M switches the sound in another way: ${steps}`);
         const a = await g.state();
         await g.keys('ArrowRight', 'ArrowUp');
         await g.page.keyboard.press('Shift+ArrowRight');
@@ -317,13 +321,19 @@ const scenarios: Scenario[] = [
     g.check((await g.focused()) === 'English', `an arrow to the side leads to "${await g.focused()}", not to the language`);
     await g.keys('Enter');
     g.check((await g.focused()) === 'Українська' && (await g.page.locator('.item:has-text("Show me how")').count()) === 1, 'the first screen does not change the language');
-    await g.keys('Enter', 'ArrowRight', 'Enter');
-    g.check(!(await g.state()).sound, 'the first screen does not switch the sound off');
-    await g.keys('Enter', 'ArrowLeft', 'ArrowLeft');
-    g.check((await g.state()).sound, 'the first screen does not switch the sound on again');
+    await g.keys('Enter', 'ArrowRight', 'ArrowRight', 'Enter');
+    g.check(!(await g.state()).sound, 'the first screen does not switch the sounds off');
+    await g.keys('Enter', 'ArrowLeft', 'ArrowLeft', 'ArrowLeft');
+    g.check((await g.state()).sound, 'the first screen does not switch the sounds on again');
     g.check((await g.focused()) === 'Показати, як грати', `an arrow back leads to "${await g.focused()}"`);
     await g.keys('ArrowDown', 'Enter');
     g.check((await g.screen()) === 'home', 'one press must be enough to decline the lesson');
+    // The music alone, from the main menu, and back to "Play".
+    const music = (): Promise<boolean> => g.page.evaluate(() => window.kryha.settings.music.on);
+    await g.keys('ArrowRight', 'ArrowRight', 'Enter');
+    g.check(!(await music()) && (await g.state()).sound, 'the arrows do not lead from the main menu to the note');
+    await g.keys('Enter', 'ArrowLeft', 'ArrowLeft');
+    g.check((await music()) && (await g.focused()).startsWith('Грати'), `the arrows lead back to "${await g.focused()}"`);
     await g.keys('Enter');
     await g.fits('the rivals');
     await g.keys('ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'ArrowRight');
@@ -489,20 +499,26 @@ const scenarios: Scenario[] = [
     await page.reload();
     await page.waitForSelector('.item');
     g.check((await g.screen()) === 'home', 'the first visit is greeted twice');
-    // The music that was off stays off when the sound comes back.
-    await page.evaluate(() => window.kryha.change({ music: { on: false, volume: 2 } }));
+    // The music and the sounds are switched apart, and stay so.
+    await page.tap('.quick .music');
+    g.check((await on()) === 'true,false', `the note does not switch the music off alone: ${await on()}`);
     await page.tap('.speaker');
-    g.check((await on()) === 'false,false', `one tap leaves the sound: ${await on()}`);
+    g.check((await on()) === 'false,false', `the speaker does not switch the sounds off: ${await on()}`);
     await page.reload();
     await page.waitForSelector('.speaker');
     await g.shot('muted');
     await page.tap('.speaker');
-    g.check((await on()) === 'true,false', `the sound comes back in another way: ${await on()}`);
+    g.check((await on()) === 'true,false', `the speaker switches more than the sounds: ${await on()}`);
     // And in the middle of a game.
     await page.evaluate(() => window.kryha.exercise(0));
+    await page.tap('.hud .music');
+    g.check((await g.screen()) === '' && (await on()) === 'true,true', 'the note over the ice does not switch the music on');
+    await g.shot('exercise');
+    await page.tap('.hud .music');
+    g.check((await g.state()).lane === 'aim' && (await on()) === 'true,false', 'the note over the ice does not switch the music off');
     await page.tap('.menu');
     await page.tap('.speaker');
-    g.check((await g.screen()) === 'pause' && (await on()) === 'false,false', 'no way to switch the sound off in the menu of a game');
+    g.check((await g.screen()) === 'pause' && (await on()) === 'false,false', 'no way to switch the sounds off in the menu of a game');
     await g.shot('pause');
   }],
 
@@ -567,6 +583,17 @@ const scenarios: Scenario[] = [
     await g.wait(60);
     await page.click('.foot .main');
     g.check((await g.screen()) === 'pause', '"Done" does not leave the rules');
+    // Esc leaves the rules from any page at once, and the exercises that one came to from the rules.
+    await page.evaluate(() => window.kryha.leave());
+    await page.click('.item:has-text("Правила")');
+    for (let i = 0; i < 3; i++) await page.click('.foot .main');
+    await page.keyboard.press('Escape');
+    g.check((await g.screen()) === 'home', 'Esc does not lead from the rules straight to the menu');
+    await page.click('.item:has-text("Правила")');
+    for (let i = 0; i < 5; i++) await page.click('.foot .main');
+    g.check((await g.screen()) === 'exercises', 'the rules do not lead to the exercises');
+    await page.keyboard.press('Escape');
+    g.check((await g.screen()) === 'home', 'Esc leads from the exercises back into the rules');
   }],
 
   ['offline', { viewport: { width: 1024, height: 768 }, settings: known, serviceWorkers: 'allow', rush: 6 }, async (g) => {

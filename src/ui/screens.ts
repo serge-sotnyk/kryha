@@ -14,8 +14,8 @@ import { applyUpdate, canInstall, fullscreenAvailable, install, packaged, televi
 import { h } from './dom.ts';
 import { emblem } from './emblems.ts';
 import { figure } from './figures.ts';
-import { icon } from './hud.ts';
 import type { Language, Strings } from './i18n.ts';
+import { note, speaker } from './icons.ts';
 import type { Layout } from './layout.ts';
 import { mark } from './score.ts';
 import { button, choice, volume } from './widgets.ts';
@@ -35,11 +35,8 @@ export interface Host {
   /** Names of the two sides. */
   names(r: MatchRecord): [string, string];
   change(patch: Partial<Settings>): void;
-  /** All the sound off or on. */
-  mute(): void;
   open(name: ScreenName, page?: number): void;
   back(): void;
-  up(): void;
   resume(): void;
   play(level: number): void;
   daily(): void;
@@ -59,20 +56,24 @@ const head = (title: string): HTMLElement => h('h2', null, title);
 const foot = (...children: HTMLElement[]): HTMLElement => h('div.foot', null, ...children);
 const backButton = (o: Host): HTMLElement => button(o.t.back, () => o.back());
 
-/** The other language, in its own words, and all the sound: at hand from the first screen, without the settings. */
+/** The other language, in its own words, the music and the sounds: at hand from the first screen, without the settings. */
 function quick(o: Host): HTMLElement {
   const { t, settings: s } = o;
   const other = o.language === 'uk' ? 'en' : 'uk';
   const language = button(t.languages[other], () => o.change({ language: other }));
   language.lang = other;
-  const on = s.effects.on || s.music.on;
-  const speaker = h('span');
-  speaker.innerHTML = icon(`<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4z"/>${on ? '<path d="M15.5 9.2a4 4 0 0 1 0 5.6M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}`);
-  const sound = button(speaker, () => o.mute(), 'speaker');
-  const label = on ? t.soundOff : t.soundOn;
-  sound.setAttribute('aria-label', label);
-  sound.title = `${label} (M)`;
-  return h('div.quick', null, language, sound);
+  const toggle = (picture: string, label: string, run: () => void, kind: string): HTMLElement => {
+    const sign = h('span');
+    sign.innerHTML = picture;
+    const b = button(sign, run, `sign ${kind}`);
+    b.setAttribute('aria-label', label);
+    b.title = label;
+    return b;
+  };
+  const { music, effects } = s;
+  return h('div.quick', null, language, h('div.pair', null,
+    toggle(note(music.on), music.on ? t.musicOff : t.musicOn, () => o.change({ music: { ...music, on: !music.on } }), 'music'),
+    toggle(speaker(effects.on), effects.on ? t.soundOff : t.soundOn, () => o.change({ effects: { ...effects, on: !effects.on } }), 'speaker')));
 }
 
 const picture = (id: (typeof RIVALS)[number]['id']): HTMLElement => {
@@ -138,11 +139,11 @@ const SCREENS: Record<ScreenName, (o: Host, page: number) => HTMLElement> = {
     const size = layout?.text ?? 16;
     const w = layout?.kind === 'tall' ? Math.min(innerWidth * 0.34, innerHeight * 0.17) : Math.min(innerHeight * 0.27, size * 13);
     const next = last
-      ? o.playing ? button(t.finish, () => o.up(), 'main') : button(t.toPractice, () => o.open('exercises'), 'main')
+      ? o.playing ? button(t.finish, () => o.back(), 'main') : button(t.toPractice, () => o.open('exercises'), 'main')
       : button(t.next, () => o.open('rules', page + 1), 'main');
     next.dataset.default = '';
     return h('div.sheet.rules', null, figure(page, Math.round(w)),
-      h('div.body', null, h('p.count', null, `${page + 1} / ${t.rulesPages.length}`), head(title), h('p', null, text), foot(next, button(page === 0 ? t.back : t.previous, () => (page === 0 ? o.back() : o.open('rules', page - 1))))));
+      h('div.body', null, h('p.count', null, `${page + 1} / ${t.rulesPages.length}`), head(title), h('p', null, text), foot(next, ...(page === 0 ? [backButton(o)] : [button(t.previous, () => o.open('rules', page - 1)), button(t.menu, () => o.back())]))));
   },
 
   notebook(o) {

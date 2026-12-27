@@ -13,8 +13,6 @@ export interface Settings {
   language: LanguageSetting;
   effects: SoundSetting;
   music: SoundSetting;
-  /** What was on when all the sound was switched off with one button: it comes back with the same button. */
-  heard: [effects: boolean, music: boolean];
   hints: boolean;
   fps: boolean;
   /** The last rival and the length of a match. */
@@ -25,7 +23,7 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  version: 1, language: 'auto', effects: { on: true, volume: 4 }, music: { on: true, volume: 3 }, heard: [true, true], hints: true, fps: false, rival: 0, ends: 4, met: false,
+  version: 1, language: 'auto', effects: { on: true, volume: 4 }, music: { on: true, volume: 3 }, hints: true, fps: false, rival: 0, ends: 4, met: false,
 };
 
 /** Won and lost matches against everybody, and how the days' ponds went. Nobody else sees it. */
@@ -48,10 +46,6 @@ const sound = (v: unknown, fallback: SoundSetting): SoundSetting => {
   const s = (v ?? {}) as Partial<SoundSetting>;
   return { on: bool(s.on, fallback.on), volume: Number.isInteger(s.volume) && s.volume! >= 1 && s.volume! <= VOLUMES ? s.volume! : fallback.volume };
 };
-const heard = (v: unknown): [boolean, boolean] => {
-  const [e, m] = Array.isArray(v) ? (v as unknown[]) : [];
-  return typeof e === 'boolean' && typeof m === 'boolean' && (e || m) ? [e, m] : DEFAULTS.heard;
-};
 const count = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0;
 
 /** Every stored value is checked on its own, so one bad field does not lose the rest. */
@@ -62,7 +56,6 @@ export function parseSettings(data: unknown): Settings {
     language: oneOf(['auto', 'uk', 'en'] as const, s.language, DEFAULTS.language),
     effects: sound(s.effects, DEFAULTS.effects),
     music: sound(s.music, DEFAULTS.music),
-    heard: heard(s.heard),
     hints: bool(s.hints, DEFAULTS.hints),
     fps: bool(s.fps, DEFAULTS.fps),
     rival: oneOf(RIVALS.map((_, i) => i), s.rival, DEFAULTS.rival),

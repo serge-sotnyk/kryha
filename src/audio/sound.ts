@@ -5,6 +5,7 @@
 
 import { createRng } from '../core/rng.ts';
 import { Music } from './music.ts';
+import { CHOSEN } from './tunes.ts';
 
 export interface SoundSetting { on: boolean; volume: number }
 export const VOLUMES = 5;
@@ -188,7 +189,7 @@ export class Sound {
       this.music?.frame(false);
       return;
     }
-    this.music ??= new Music(this.ctx, loudness(this.tune) * MUSIC);
+    this.music ??= new Music(this.ctx, loudness(this.tune) * MUSIC, CHOSEN);
     this.music.frame(still);
   }
 

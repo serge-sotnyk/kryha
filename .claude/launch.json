@@ -12,6 +12,13 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "4184", "--strictPort"],
       "port": 4184
+    },
+    {
+      "name": "music",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "music"],
+      "port": 5185,
+      "url": "http://localhost:5185"
     }
   ]
 }

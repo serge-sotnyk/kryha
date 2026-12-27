@@ -8,10 +8,6 @@ describe('settings', () => {
     expect(parseSettings(null)).toEqual(DEFAULTS);
     expect(parseSettings({ ...DEFAULTS, rival: 5, ends: 3, language: 'fr', effects: { on: false, volume: 99 } })).toEqual({ ...DEFAULTS, rival: 5, effects: { on: false, volume: 4 } });
   });
-  it('know what to switch on again, and never nothing', () => {
-    expect(parseSettings({ heard: [true, false] }).heard).toEqual([true, false]);
-    for (const heard of [[false, false], [1, true], [true], 'yes']) expect(parseSettings({ heard }).heard).toEqual([true, true]);
-  });
 });
 
 describe('the notebook', () => {

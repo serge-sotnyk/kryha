@@ -13,7 +13,7 @@ const apart = (a: Box, b: Box): boolean => a.x + a.w <= b.x || b.x + b.w <= a.x 
 
 describe.each(SCREENS)('%i×%i', (w, h, tv) => {
   const l = computeLayout(w, h, tv === true);
-  const boxes = { score: l.score, inset: l.inset, gauge: l.gauge, message: l.message, spin: l.spin, menu: l.menu };
+  const boxes = { score: l.score, inset: l.inset, gauge: l.gauge, message: l.message, spin: l.spin, menu: l.menu, music: l.music };
   const cam = new Camera();
   cam.resize(w, h);
 
